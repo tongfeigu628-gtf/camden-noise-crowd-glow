@@ -1,3 +1,4 @@
+import TodayHourlyChart from '@/components/today-hourly-chart';
 import { useEffect, useMemo, useState } from 'react';
 import { Leaf, Volume1, Volume2, VolumeX, CalendarDays, Clock, Timer } from 'lucide-react';
 import type { Place } from '@/lib/camden-data';
@@ -47,20 +48,7 @@ function Detail({ place, threshold, now }: { place: Place; threshold: number; no
       <p>Loudest {Math.round(today.high)} dB · Quietest {Math.round(today.low)} dB</p>
       <p>Feels like: {noiseComparison(current).label}</p>
     </div>
-    <article className="forecast-panel">
-      <h3><Timer size={13} />Next hour</h3>
-      <p className="forecast-sentence">{nextHourSentence(minutes, threshold)}</p>
-      <div className="minute-bars" role="img" aria-label={`Forecast from ${minutes[0]?.db} to ${minutes[59]?.db} dB over 60 minutes`}>
-        {minutes.map(m => <span key={m.minute} data-calm={isCalmForYou(m.db, threshold)} style={{ height: `${Math.max(6, ((m.db - 30) / (maxMin - 30)) * 100)}%` }} />)}
-      </div>
-      <div className="minute-axis">{['Now', '10m', '20m', '30m', '40m', '50m'].map(l => <span key={l}>{l}</span>)}</div>
-    </article>
-    <article className="forecast-panel">
-      <h3><Clock size={13} />Hourly noise forecast</h3>
-      <div className="hour-strip">{hours.map(h => { const Icon = icons[h.level]; const calm = isCalmForYou(h.db, threshold); return <div key={h.hour} className="hour-cell" data-tone={calm ? 'calm' : h.db >= 80 ? 'very-loud' : 'loud'}>
-        <span>{h.isNow ? 'Now' : hourLabel(h.hour).slice(0, 2)}</span><Icon size={18} aria-label={levelName[h.level]} /><strong>{Math.round(h.db)}</strong>
-      </div>; })}</div>
-    </article>
+    <TodayHourlyChart place={place} current={current} threshold={threshold} now={now} />
     <article className="forecast-panel">
       <h3><CalendarDays size={13} />This week</h3>
       <ul className="week-rows">{week.map(d => <li key={d.label}>

@@ -830,3 +830,22 @@ html[data-theme="night"] .noise-glow, :root:not([data-theme]) .noise-glow { mix-
 .summary-meta { text-align: center; color: var(--muted-foreground); font-size: .9rem; margin: 0; }
 .measure-summary { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .consent-row { display: flex; align-items: center; gap: 8px; font-size: .9rem; margin-top: 8px; }
+
+/* Today, hour by hour */
+.today-tip { font-size: 13px; color: var(--muted-foreground); margin: 0 0 6px; min-height: 1.2em; font-variant-numeric: tabular-nums; }
+.today-chart { height: 150px; display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 3px; align-items: end; padding-top: 22px; }
+.today-bar { height: 100%; display: flex; align-items: flex-end; padding: 0; border: 0; background: none; cursor: pointer; }
+.today-fill { position: relative; width: 100%; border-radius: 4px 4px 2px 2px; background: var(--scale); opacity: .85; transform-origin: bottom; transition: opacity 200ms ease, filter 200ms ease; }
+.today-bar[data-past="true"] .today-fill { opacity: .4; }
+.today-bar[data-now="true"] .today-fill { opacity: 1; filter: brightness(1.1); outline: 2px solid var(--foreground); outline-offset: 2px; }
+.today-bar:hover .today-fill, .today-bar[aria-pressed="true"] .today-fill { opacity: 1; }
+.today-fill em { position: absolute; bottom: calc(100% + 5px); left: 50%; transform: translateX(-50%); font-style: normal; font-size: 9px; font-weight: 600; letter-spacing: .02em; white-space: nowrap; color: var(--muted-foreground); }
+.today-bar[data-now="true"] .today-fill em { color: var(--foreground); }
+.today-axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted-foreground); margin-top: 6px; }
+.today-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 14px 0 6px; }
+.today-figures dt { font-size: 11px; color: var(--muted-foreground); }
+.today-figures dd { margin: 2px 0 0; font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.today-hourly .today-fill { transform: scaleY(0); }
+.today-hourly[data-visible="true"] .today-fill { animation: bar-grow 500ms cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 30ms); }
+@keyframes bar-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .today-hourly .today-fill { transform: none; animation: none !important; } }

@@ -1,3 +1,4 @@
+import TodayHourlyChart from '@/components/today-hourly-chart';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import LiveNumber from '@/components/live-number';
 import { useReveal } from '@/hooks/use-reveal';
@@ -66,20 +67,7 @@ export default function HomeForecast({ area, locations: camdenPlaces, threshold,
       {inCamden && usingFallback && position && <p className="map-outside-note" role="status">You're outside Camden. Showing Camden Town.</p>}
       <p className="privacy-note">Teal: under your comfort level · amber 60–70 dB · orange 70–80 dB · red 80+ dB.</p>
     </article>
-    <article className="reveal forecast-panel">
-      <h3><Timer size={13} />Next hour</h3>
-      <p className="forecast-sentence">{nextHourSentence(minutes, threshold)}</p>
-      <div className="minute-bars" role="img" aria-label={`Forecast from ${minutes[0]?.db} to ${minutes[59]?.db} dB over 60 minutes`}>
-        {minutes.map(m => <span key={m.minute} data-calm={isCalmForYou(m.db, threshold)} style={{ height: `${Math.max(6, ((m.db - 30) / (maxMin - 30)) * 100)}%` }} />)}
-      </div>
-      <div className="minute-axis">{['Now', '10m', '20m', '30m', '40m', '50m'].map(l => <span key={l}>{l}</span>)}</div>
-    </article>
-    <article className="reveal forecast-panel">
-      <h3><Clock size={13} />Hourly noise forecast</h3>
-      <div className="hour-strip">{hours.map((h, i) => { const Icon = icons[h.level]; const calm = isCalmForYou(h.db, threshold); return <div key={h.hour} className="hour-cell" style={{ ['--i' as string]: i }} data-tone={calm ? 'calm' : h.db >= 80 ? 'very-loud' : 'loud'}>
-        <span>{h.isNow ? 'Now' : hourLabel(h.hour).slice(0, 2)}</span><Icon size={18} aria-label={levelName[h.level]} /><strong>{Math.round(h.db)}</strong>
-      </div>; })}</div>
-    </article>
+    <TodayHourlyChart place={place} current={current} threshold={threshold} now={now} />
     <div className="reveal index-row">
       <article className="forecast-panel index-card"><h3><BedDouble size={13} />Sleep disruption</h3><p className="index-value"><strong>{sleep.score}</strong>/10 <span>({sleep.nightDb} dB at night)</span></p><p className="privacy-note">Typical level outside from 23:00 to 07:00. Higher means more people are likely to find their sleep broken.</p></article>
       <article className="forecast-panel index-card"><h3><Leaf size={13} />Calm hours</h3><p className="index-value"><strong>{calmCount}</strong> of 24 <span>(hours below {CALM_HOUR_DB} dB)</span></p><p className="privacy-note">Hours in a typical day quiet enough to rest, read or talk easily outside.</p></article>
