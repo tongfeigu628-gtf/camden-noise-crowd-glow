@@ -695,3 +695,51 @@ button.noise-marker:hover, .noise-marker[data-selected="true"] { transform: tran
 .location-tool[aria-pressed="true"] { color: var(--location); }
 .home-forecast::before { background: radial-gradient(ellipse 70% 45% at 50% 8%, color-mix(in oklab, var(--scale, var(--calm)) 30%, transparent), transparent 70%), var(--glass); }
 .map-outside-note { position: relative; margin: -36px 10px 12px; width: fit-content; padding: 5px 10px; border-radius: 999px; background: var(--background); box-shadow: var(--map-shadow); font-size: 11px; z-index: 1; }
+
+/* ── Alive: subtle, meaningful motion (all off for reduced motion) ── */
+.live-number { font-variant-numeric: tabular-nums; }
+.live-dot { display: inline-flex; align-items: center; gap: 5px; margin-left: 12px; vertical-align: super; font: 500 11px var(--font-sans); font-style: normal; letter-spacing: .08em; text-transform: uppercase; color: var(--scale-red); opacity: .85; }
+.live-dot i { position: relative; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.live-dot i::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: currentColor; animation: dot-pulse 1.8s ease-out infinite; }
+@keyframes dot-pulse { from { transform: scale(1); opacity: .7; } to { transform: scale(3); opacity: 0; } }
+
+.home-forecast { --breathe: 9s; --breathe-peak: .9; }
+.home-forecast[data-tone="amber"] { --breathe: 6.5s; --breathe-peak: 1; }
+.home-forecast[data-tone="orange"] { --breathe: 4.5s; --breathe-peak: 1; }
+.home-forecast[data-tone="red"] { --breathe: 3.2s; --breathe-peak: 1; }
+.home-forecast::before { background: var(--glass); }
+.home-forecast::after { content: ''; position: absolute; inset: -10% -10% auto; height: 70%; z-index: -1; pointer-events: none; background: radial-gradient(ellipse 60% 55% at 50% 15%, color-mix(in oklab, var(--scale, var(--calm)) 34%, transparent), transparent 70%); transform-origin: 50% 15%; will-change: transform, opacity; animation: breathe var(--breathe) ease-in-out infinite; }
+.home-forecast[data-tone="orange"]::after, .home-forecast[data-tone="red"]::after { background: radial-gradient(ellipse 60% 55% at 50% 15%, color-mix(in oklab, var(--scale) 46%, transparent), transparent 70%); }
+@keyframes breathe { 0%, 100% { transform: scale(.94); opacity: .65; } 50% { transform: scale(1.06); opacity: var(--breathe-peak); } }
+
+.noise-marker { --halo-speed: 4s; --halo-scale: 1.9; }
+.noise-marker[data-tone="amber"] { --halo-speed: 3s; --halo-scale: 2.1; }
+.noise-marker[data-tone="orange"] { --halo-speed: 2.2s; --halo-scale: 2.35; }
+.noise-marker[data-tone="red"] { --halo-speed: 1.5s; --halo-scale: 2.6; }
+.noise-marker[data-tone="hidden"] { --halo-speed: 3.4s; --halo-scale: 2.2; }
+.noise-marker { box-shadow: 0 2px 6px rgb(0 0 0 / .35); transition: opacity 250ms ease, transform 200ms ease, width 400ms ease, height 400ms ease, background-color 400ms ease; }
+.noise-marker::before { content: ''; position: absolute; inset: -2px; border-radius: 50%; background: color-mix(in oklab, var(--scale) 25%, transparent); z-index: -1; pointer-events: none; will-change: transform, opacity; animation: halo var(--halo-speed) ease-in-out infinite; }
+@keyframes halo { 0%, 100% { transform: scale(1.4); opacity: .9; } 50% { transform: scale(var(--halo-scale)); opacity: .35; } }
+.noise-marker.report-pulse::after { inset: -2px; border-width: 2px; animation: ripple 1.2s ease-out 2; }
+@keyframes ripple { from { transform: scale(1); opacity: .9; } to { transform: scale(5); opacity: 0; } }
+
+.timelapse-control { position: absolute; top: 96px; left: 16px; display: flex; align-items: center; gap: 6px; padding: 4px; border-radius: 999px; background: var(--background); box-shadow: var(--map-shadow); }
+.timelapse-control button { border-radius: 999px; }
+.timelapse-track { width: 80px; height: 3px; border-radius: 3px; overflow: hidden; background: color-mix(in oklab, var(--foreground) 12%, transparent); }
+.timelapse-track i { display: block; height: 100%; background: var(--foreground); transform-origin: left; }
+.timelapse-clock { position: absolute; top: 146px; left: 18px; pointer-events: none; color: var(--foreground); text-shadow: 0 1px 12px var(--background); }
+.timelapse-clock strong { display: block; font: 200 clamp(44px, 6vw, 72px)/1 var(--font-sans); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.timelapse-clock span { font-size: 11px; color: var(--muted-foreground); }
+
+.reveal { opacity: 0; transform: translateY(14px); transition: opacity 600ms ease, transform 600ms cubic-bezier(.2,.7,.2,1); }
+.reveal[data-visible="true"] { opacity: 1; transform: none; }
+.reveal .hour-cell { opacity: 0; transform: translateY(10px) scaleY(.6); transform-origin: bottom; }
+.reveal[data-visible="true"] .hour-cell { animation: grow-in 450ms cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 55ms + 150ms); }
+@keyframes grow-in { to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .live-dot i::after, .home-forecast::after, .noise-marker::before, .noise-marker.report-pulse::after { animation: none; }
+  .noise-marker::before { transform: scale(1.6); opacity: .8; }
+  .reveal, .reveal .hour-cell { opacity: 1; transform: none; transition: none; animation: none !important; }
+  .noise-marker { transition: none; }
+}

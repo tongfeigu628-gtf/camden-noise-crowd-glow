@@ -1,18 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, LocateFixed, MapPin, Minus, Plus, Navigation, Square } from 'lucide-react';
+import { ChevronDown, LocateFixed, Pause, Play, RotateCcw, MapPin, Minus, Plus, Navigation, Square } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { intensity, type Place, type ViewMode } from '@/lib/camden-data';
 import { loadGoogleMaps, googleTokenColor } from '@/lib/google-map-loader';
 import { useLiveLocation } from '@/hooks/use-live-location';
 import { isCalmForYou } from '@/lib/comfort';
 import { legendItems, markerSize, noiseTone } from '@/lib/noise-scale';
+import { clockLabel, noiseAtHour, timelapseHourAt, TIMELAPSE_MS } from '@/lib/day-timelapse';
 
 type Props={mode:ViewMode;selected:string;onSelect:(id:string)=>void;flyTo:string|null;locations:Place[];pulse:{location:string;token:number}|null;comfortThreshold:number;hidden?:string[]};
 type Glow={place:Place;element:HTMLButtonElement;overlay:google.maps.OverlayView};
 export default function CamdenMap({mode,selected,onSelect,flyTo,locations,pulse,comfortThreshold,hidden=[]}:Props) {
  const hiddenKey=hidden.join(',');
  const container=useRef<HTMLDivElement>(null);const map=useRef<google.maps.Map|null>(null);const sdk=useRef<typeof google.maps|null>(null);const glows=useRef<Glow[]>([]);const select=useRef(onSelect);select.current=onSelect;
- const [ready,setReady]=useState(false);const [legendOpen,setLegendOpen]=useState(true);const [tipOpen,setTipOpen]=useState(false);const [failed,setFailed]=useState(false);
+ const [ready,setReady]=useState(false);const [legendOpen,setLegendOpen]=useState(true);const [tipOpen,setTipOpen]=useState(false);
+ // Play the day: elapsed ms of the 10 s timelapse; null = showing live values.
+ const [elapsed,setElapsed]=useState<number|null>(null);const [playing,setPlaying]=useState(false);
+ const lapseHour=elapsed===null?null:timelapseHourAt(elapsed);
+ useEffect(()=>{if(!playing)return;let raf=0;let last=performance.now();const tick=(t:number)=>{const dt=t-last;last=t;setElapsed(e=>{const next=(e??0)+dt;if(next>=TIMELAPSE_MS){setPlaying(false);return TIMELAPSE_MS;}return next;});raf=requestAnimationFrame(tick);};raf=requestAnimationFrame(tick);return()=>cancelAnimationFrame(raf);},[playing]);
+ const playDay=()=>{if(playing){setPlaying(false);return;}if(elapsed===null||elapsed>=TIMELAPSE_MS)setElapsed(0);setPlaying(true);};const [failed,setFailed]=useState(false);
  const location=useLiveLocation();
  const userMarker=useRef<google.maps.Marker|null>(null);
  const accuracyCircle=useRef<google.maps.Circle|null>(null);
@@ -68,6 +74,7 @@ export default function CamdenMap({mode,selected,onSelect,flyTo,locations,pulse,
   });
   return()=>{glows.current.forEach(glow=>glow.overlay.setMap(null));glows.current=[];};
  },[ready,locations,mode,selected,comfortThreshold,hiddenKey]);
+ useEffect(()=>{glows.current.forEach(({place,element})=>{const isHidden=element.dataset['hidden']==='true';const db=lapseHour===null?place.noise:noiseAtHour(place,lapseHour);element.dataset['tone']=noiseTone(db,comfortThreshold,isHidden&&lapseHour===null);element.style.setProperty('--size',`${markerSize(mode==='noise'||lapseHour!==null?db:45+place.crowds*0.4)}px`);});},[lapseHour,ready,locations,mode,selected,comfortThreshold,hiddenKey]);
  useEffect(()=>{const place=locations.find(item=>item.id===flyTo);if(!ready||!place)return;map.current?.panTo({lat:place.coordinates[1],lng:place.coordinates[0]});map.current?.setZoom(16);},[flyTo,ready]);
  useEffect(()=>{if(!pulse)return;const glow=glows.current.find(item=>item.place.id===pulse.location);if(!glow)return;glow.element.classList.remove('report-pulse');void glow.element.offsetWidth;glow.element.classList.add('report-pulse');const timer=setTimeout(()=>glow.element.classList.remove('report-pulse'),2400);return()=>clearTimeout(timer);},[pulse,locations]);
  return <section className="map-region" aria-label="Camden noise and crowding map"><div ref={container} className="map-canvas" />
@@ -78,6 +85,11 @@ export default function CamdenMap({mode,selected,onSelect,flyTo,locations,pulse,
     <div id="live-location-tip" role="tooltip" className="tool-tip">{location.position?<><strong>Your location · ±{Math.round(location.position.accuracy)} m</strong><span>Private to this device. Not uploaded.</span></>:<><strong>{location.tracking?'Finding your location…':'Live location'}</strong><span>{location.message||'Private to this device. Not uploaded.'}</span></>}</div>
    </div>
   </div>
+  <div className="timelapse-control">
+   <Button variant="ghost" size="sm" onClick={playDay} aria-label={playing?'Pause the day':elapsed!==null&&elapsed>=TIMELAPSE_MS?'Replay the day':'Play the day'}>{playing?<Pause/>:elapsed!==null&&elapsed>=TIMELAPSE_MS?<RotateCcw/>:<Play/>}{playing?'Pause':elapsed!==null&&elapsed>=TIMELAPSE_MS?'Replay':elapsed!==null?'Resume':'Play the day'}</Button>
+   {elapsed!==null&&<><span className="timelapse-track" aria-hidden="true"><i style={{transform:`scaleX(${elapsed/TIMELAPSE_MS})`}}/></span><Button variant="ghost" size="sm" aria-label="Back to live values" onClick={()=>{setPlaying(false);setElapsed(null);}}>Live</Button></>}
+  </div>
+  {lapseHour!==null&&<div className="timelapse-clock" aria-live="off"><strong>{clockLabel(lapseHour)}</strong><span>Typical Saturday · sample</span></div>}
   <div className="map-legend" data-open={legendOpen}>
    <button type="button" className="legend-toggle" aria-expanded={legendOpen} aria-controls="map-legend-items" onClick={()=>setLegendOpen(v=>!v)}><span>Legend</span><ChevronDown size={12}/></button>
    {legendOpen&&<ul id="map-legend-items" aria-label="Noise colours (dB)">{legendItems(comfortThreshold).filter(i=>mode==='noise'||i.tone!=='hidden').map(i=><li key={i.tone} title={i.tone==='hidden'?'Hidden noise: not loud on the meter, but residents are suffering':i.tone==='calm'?'Under your comfort level':undefined}><i data-tone={i.tone}/>{i.label}</li>)}</ul>}
