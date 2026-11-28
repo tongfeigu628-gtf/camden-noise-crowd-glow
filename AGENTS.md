@@ -30,9 +30,9 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## App architecture
-- Keep minute aggregation and clearly separated simulated timelines in a browser-safe module; render gaps for unreported minutes, so time charts never fabricate live measurements.
+- Keep minute aggregation and clearly separated simulated timelines in a browser-safe module; render gaps for unreported minutes, and mount the clock-driven chart after hydration to prevent minute-boundary server/client text mismatches.
 - Keep sample locations and ranking/label rules in a browser-safe data module so the list, map, and tests share one source of truth.
-- Load Google Maps JavaScript via an effect-owned asynchronous callback loader; use app-owned OverlayView glows, semantic-token map styles, and preserve Google attribution without browser Places calls.
+- Load Google Maps JavaScript via an effect-owned asynchronous callback loader; use the same raster renderer and semantic-token JSON dark styles on every device to avoid renderer-dependent styling, app-owned OverlayView glows, and preserve Google attribution without browser Places calls.
 - Read public live aggregates through a server function and a shared Query key; anonymous validated reports use RLS, while effect-owned realtime subscriptions invalidate that key on inserts and reset signals.
 - Presenter resets verify a server-only passcode before privileged writes and advance the archive cutoff atomically; never grant visitors update or delete privileges.
 - Keep microphone analysis entirely in browser memory, starting AudioContext on the tap and stopping tracks on close, backgrounding, or unmount; only numeric readings are submitted.

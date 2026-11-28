@@ -26,7 +26,9 @@ export default function CamdenMap({mode,selected,onSelect,flyTo,locations,pulse}
   return()=>{marker.setMap(null);circle.setMap(null);userMarker.current=null;accuracyCircle.current=null;};
  },[ready,location.position]);
  useEffect(()=>{let disposed=false;void loadGoogleMaps().then(maps=>{if(disposed||!container.current)return;sdk.current=maps;
-  map.current=new maps.Map(container.current,{center:{lat:51.5395,lng:-0.1440},zoom:15,disableDefaultUI:true,clickableIcons:false,gestureHandling:'greedy',styles:[
+  // A single raster renderer preserves our JSON dark style on every device.
+  // LIGHT selects the styleable base; the shared styles below make it dark.
+  map.current=new maps.Map(container.current,{center:{lat:51.5395,lng:-0.1440},zoom:15,renderingType:maps.RenderingType.RASTER,colorScheme:maps.ColorScheme.LIGHT,mapTypeId:maps.MapTypeId.ROADMAP,disableDefaultUI:true,clickableIcons:false,gestureHandling:'greedy',styles:[
    {elementType:'geometry',stylers:[{color:googleTokenColor('--map-surface')}]},
    {elementType:'labels.text.fill',stylers:[{color:googleTokenColor('--muted-foreground')}]},
    {elementType:'labels.text.stroke',stylers:[{color:googleTokenColor('--map-surface')}]},

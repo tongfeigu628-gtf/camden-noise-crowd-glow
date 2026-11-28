@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { ClientOnly, createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { AudioLines, Info, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -54,7 +54,7 @@ function Index() {
           <Button className="view-button" variant={council ? "default" : "ghost"} aria-pressed={council} onClick={() => setCouncil(true)}>For the council</Button>
         </div>
       </div>
-      {!council && mode === "noise" && <NoiseTimeline key={selected} place={reportLocations.find(place => place.id === selected) ?? venue} reports={data.reports ?? []} fetchedAt={data.fetchedAt ?? 0} />}
+      {!council && mode === "noise" && <ClientOnly fallback={<div className="noise-timeline timeline-pending" aria-busy="true" />}><NoiseTimeline key={selected} place={reportLocations.find(place => place.id === selected) ?? venue} reports={data.reports ?? []} fetchedAt={data.fetchedAt ?? 0} /></ClientOnly>}
       <div className="list-heading"><span>{mode === "noise" ? "LOUDEST LOCATIONS" : "BUSIEST LOCATIONS"}</span><span>{mode === "noise" ? "AVG. dB" : "BUSY %"}</span></div>
       <div className="ranked-list">
         {ranked.map((place, index) => <Button key={place.id} id={`row-${place.id}`} className="location-row" variant="ghost" data-selected={place.id === selected} aria-pressed={place.id === selected} onClick={() => { setSelected(place.id); setFlyTo(place.id); }}>

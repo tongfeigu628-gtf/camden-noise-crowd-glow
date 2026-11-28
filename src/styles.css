@@ -261,6 +261,7 @@ select:focus-visible, input:focus-visible { outline: 2px solid var(--primary); o
 .location-feedback strong { display: block; color: var(--location); font-weight: 500; }
 .location-feedback span { display: block; font-size: 10px; }
 @media (max-width: 1100px) { .live-location-control { top: 184px; bottom: auto; right: 18px; width: 200px; } }
+@media (max-width: 760px) { .live-location-control { display: none; } }
 .heat-marker.report-pulse::after { content: ''; position: absolute; inset: 25%; border: 2px solid var(--primary); border-radius: 50%; animation: live-pulse 800ms ease-out 3; }
 @keyframes live-pulse { from { transform: scale(.5); opacity: 1; } to { transform: scale(3); opacity: 0; } }
 .council-view { position: absolute; right: 0; top: 0; width: 62%; height: 100dvh; overflow-y: auto; background: var(--background); padding: 40px; z-index: 3; }
@@ -276,6 +277,7 @@ select:focus-visible, input:focus-visible { outline: 2px solid var(--primary); o
 @media (prefers-reduced-motion: reduce) { .heat-marker.report-pulse::after { animation: none; } }
 
 .noise-timeline { padding: 16px 24px 12px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); margin-bottom: 16px; min-width: 0; }
+.timeline-pending { min-height: 374px; }
 .timeline-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .timeline-heading h2 { font-size: 14px; font-weight: 600; }
 .timeline-heading > span { font: 400 9px var(--font-mono); color: var(--primary); white-space: nowrap; }

@@ -1,4 +1,9 @@
 # Camden Noise Map
+## Council and mobile corrections
+- [x] Vary four-week council history by place, match sources, and apply action thresholds; 17 council tests passed.
+- [x] Use one explicitly configured dark map style and raster renderer on all devices; hide the obstructing mobile location card.
+- [x] Verify council/mobile controls and successful passcode-protected reset through the UI; reports remain archived, not deleted.
+- [ ] Verify actual Google Maps dark rendering on an authorized deployed origin — Maps rendering cannot be tested in the sandbox.
 ## Minute-by-minute noise timeline
 - [x] Add a selected-location noise chart with minute averages, time scrubbing, playback, and smooth sample history.
 - [x] Verify minute aggregation, missing-data handling, saved live reports in the chart, and desktop/mobile layout; 20 data tests passed.
