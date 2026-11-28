@@ -11,9 +11,9 @@ import { measuredComfortLimit, noiseComparison } from '@/lib/comfort-guidance';
 import { COMFORT_MIN, COMFORT_MAX } from '@/lib/comfort';
 import { deviceId, feedbackTags } from '@/lib/resident-feedback';
 
-export type MeasurementHandle = { startComfortMeasurement: () => void };
-type Props = { onReported: (id:string) => void; onComfortLimit: (db:number) => void; ref?: Ref<MeasurementHandle> };
-export default function MeasurementPanel({onReported, onComfortLimit, ref}: Props) {
+export type MeasurementHandle = { startComfortMeasurement: () => void; startMeasurement: () => void };
+type Props = { onReported: (id:string) => void; onComfortLimit: (db:number) => void; ref?: Ref<MeasurementHandle>; buttonLabel?: string };
+export default function MeasurementPanel({onReported, onComfortLimit, ref, buttonLabel = 'Measure noise'}: Props) {
  const [open,setOpen] = useState(false);
  const [state,setState] = useState<'idle'|'starting'|'live'|'manual'>('idle');
  const [db,setDb] = useState(70);
@@ -40,6 +40,10 @@ export default function MeasurementPanel({onReported, onComfortLimit, ref}: Prop
  const panel = useRef<HTMLElement | null>(null);
  useImperativeHandle(ref, () => ({ startComfortMeasurement: () => {
   void start(true);
+  requestAnimationFrame(() => panel.current?.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'}));
+ }, startMeasurement: () => {
+  // Called synchronously from the tap so the microphone can start on iOS.
+  void start(false);
   requestAnimationFrame(() => panel.current?.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'}));
  } }));
  function stop() { generation.current++; cancelAnimationFrame(frame.current); stream.current?.getTracks().forEach(track => track.stop()); stream.current=null; const context=audio.current; audio.current=null; if(context && context.state !== 'closed') void context.close(); }
@@ -100,7 +104,7 @@ export default function MeasurementPanel({onReported, onComfortLimit, ref}: Prop
   setMessage(`Your comfort limit is now ${limit} dB. Saved on this device.`);
  }
  return <section ref={panel} className="measure-section" aria-label="Measure noise">
-  <Button className="measure-button" size="lg" onClick={() => void start()} disabled={state==='starting'}><Mic />{state==='starting' ? 'Starting microphone…' : 'Measure noise'}</Button>
+  <Button className="measure-button" size="lg" onClick={() => void start()} disabled={state==='starting'}><Mic />{state==='starting' ? 'Starting microphone…' : buttonLabel}</Button>
   {!open && <p className="privacy-note">No login. No recordings. Just a reading.</p>}
   {open && <div className="measurement-panel">
    <div className="measurement-top"><span>{state==='live' ? 'MICROPHONE LIVE' : state==='manual' ? 'MANUAL READING' : 'NOISE READING'}</span><Button variant="ghost" size="icon" aria-label="Close measurement" onClick={() => {stop();setState('idle');setOpen(false);setComfortMode(false);setComfortReading(null);}}><X /></Button></div>

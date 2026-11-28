@@ -512,3 +512,22 @@ select:focus-visible, input:focus-visible { outline: 2px solid var(--primary); o
 .how-we-judge-toggle { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted-foreground); }
 .how-we-judge-text { margin-top: 8px; font-size: 13px; line-height: 1.55; max-width: 62ch; padding: 12px 14px; border-radius: 8px; background: var(--card); border: 1px solid var(--border); }
 @media (max-width: 860px) { .home-grid { grid-template-columns: 1fr; } .home-side { position: static; order: -1; } }
+
+/* One sticky top navigation for every view */
+:root { --nav-h: 52px; }
+.top-nav { position: sticky; top: 0; z-index: 50; height: var(--nav-h); display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; padding: 0 clamp(10px, 2vw, 24px); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; background: color-mix(in oklab, var(--background) 92%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); }
+.top-nav::-webkit-scrollbar { display: none; }
+.top-nav .view-button { flex: 0 0 auto; white-space: nowrap; }
+.camden-app { position: relative; height: calc(100dvh - var(--nav-h)); }
+.council-view, .forecast-view { height: 100%; }
+.home-page { min-height: calc(100dvh - var(--nav-h)); padding-top: 14px; }
+.home-header { margin-bottom: 14px; }
+.home-side .measure-section { padding: 0; order: 0; }
+@media (max-width: 860px) {
+  .home-page { padding-top: 10px; }
+  .home-header { margin-bottom: 10px; }
+  .home-side { display: contents; }
+  .home-side .measure-section { order: -2; margin-bottom: 4px; }
+  .home-side .comfort-section, .home-side .live-counter { order: 1; }
+}
+@media (max-width: 760px) { .camden-app { height: auto; } }
