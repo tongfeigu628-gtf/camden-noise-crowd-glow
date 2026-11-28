@@ -81,10 +81,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Camden Noise Map" },
+      { title: "QuietCast — The noise forecast for Camden" },
       { name: "description", content: "Noise and crowding hotspots in Camden Town." },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Camden Noise Map" },
+      { property: "og:title", content: "QuietCast — The noise forecast for Camden" },
       { property: "og:description", content: "Noise and crowding hotspots in Camden Town." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

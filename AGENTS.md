@@ -51,3 +51,6 @@ use the editor.
 - Map markers, legend and Home tint all use `noiseTone`/`markerSize` from `src/lib/noise-scale.ts` (`--scale-*` tokens): one colour scale everywhere keeps the legend truthful.
 - "Play the day" frames come from `src/lib/day-timelapse.ts` (typical Saturday profiles) and restyle existing map markers in place rather than recreating overlays, so colour/size transitions stay smooth; every animation is CSS or rAF and disabled under prefers-reduced-motion.
 - "Calm for you" is decided only by `isPlaceCalmForYou` in `src/lib/comfort.ts` (quiet meter + not Hidden noise + annoyance < 6/10 or none), fed by `residentSignals`; never recommend from dB alone.
+- Areas (`src/lib/areas.ts`) live in the `?area=` search param (absent = Camden Town); non-Camden areas are sample places with an explicit `profile`, and resident signals/Hidden noise apply only to Camden.
+- Today/Outlook insights (sleep index, calm hours, source mix, 7-day and yearly outlook, advice) come from the browser-safe `src/lib/noise-insights.ts` and are always labelled sample data.
+- Top nav is Today (home) · Outlook (`view=outlook`) · Map (`view=noise`, with an in-view Noise/Crowds/All places switch) · Council · Measure, keeping old views reachable without extra nav items.

@@ -1,5 +1,6 @@
 export type ViewMode = "noise" | "crowds";
-export type Place = { id: string; name: string; type: "Shop / venue" | "Street" | "Quiet spot"; noise: number; crowds: number; coordinates: [number, number] };
+export type NoiseProfile = "market" | "nightlife" | "street" | "traffic" | "canal";
+export type Place = { id: string; name: string; type: "Shop / venue" | "Street" | "Quiet spot"; noise: number; crowds: number; coordinates: [number, number]; profile?: NoiseProfile };
 export const places: Place[] = [
   { id: "ballroom", name: "Electric Ballroom", type: "Shop / venue", noise: 82, crowds: 86, coordinates: [-0.1430, 51.5395] },
   { id: "lock", name: "Camden Lock Market", type: "Shop / venue", noise: 80, crowds: 96, coordinates: [-0.1460, 51.5414] },

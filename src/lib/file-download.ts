@@ -12,7 +12,7 @@ export function downloadBlob(blob: Blob, filename: string) {
 export async function deliverFile(blob: Blob, filename: string) {
   const file = new File([blob], filename, { type: blob.type });
   if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: 'Camden Noise Guardian' }); return; }
+    try { await navigator.share({ files: [file], title: 'QuietCast Noise Guardian' }); return; }
     catch (error) { if (error instanceof DOMException && error.name === 'AbortError') return; }
   }
   downloadBlob(blob, filename);

@@ -9,9 +9,9 @@ import { liveQuery } from "@/lib/live-query";
 export const Route = createFileRoute("/measure")({
   loader: ({ context }) => context.queryClient.ensureQueryData(liveQuery),
   head: () => ({ meta: [
-    { title: "Measure noise — Camden Noise Map" },
-    { name: "description", content: "Measure the noise around you with your phone and add it to the live Camden Noise Map." },
-    { property: "og:title", content: "Measure noise — Camden Noise Map" },
+    { title: "Measure noise — QuietCast" },
+    { name: "description", content: "Measure the noise around you with your phone and add it to QuietCast, the noise forecast for Camden." },
+    { property: "og:title", content: "Measure noise — QuietCast" },
     { property: "og:description", content: "Measure the noise around you and add it to the live Camden map." },
   ] }),
   component: MeasurePage,

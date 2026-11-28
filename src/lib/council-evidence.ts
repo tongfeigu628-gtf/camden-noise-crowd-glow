@@ -19,7 +19,7 @@ export function evidenceSummary(row: CouncilRow, live: LiveSummary[], feedback: 
 
 export function evidenceText(summary: ReturnType<typeof evidenceSummary>) {
   return [
-    `Camden Noise Map — ${summary.street}`,
+    `QuietCast — ${summary.street}`,
     `Street / place: ${summary.street}`,
     `Loud nights: ${summary.loudNights} out of 28 (over our 70 dB reference line after 11pm; simulated four-week history).`,
     `Peak hour: ${summary.peakHour} (London local time; simulated).`,

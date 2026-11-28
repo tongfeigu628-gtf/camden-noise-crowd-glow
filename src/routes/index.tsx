@@ -22,30 +22,35 @@ import TopNav from "@/components/top-nav";
 import HomeForecast from "@/components/home-forecast";
 import { allFeedback, hiddenNoisePlaces, residentSignals } from "@/lib/resident-feedback";
 import { DualFigures } from "@/components/resident-feedback";
+import AreaChips from "@/components/area-chips";
+import OutlookView from "@/components/outlook-view";
+import { areaById } from "@/lib/areas";
 
-type MainView = "noise" | "crowds" | "council" | "forecast";
+type MainView = "noise" | "crowds" | "council" | "forecast" | "outlook";
 export const Route = createFileRoute("/")({
   loader: ({ context }) => context.queryClient.ensureQueryData(liveQuery),
   head: () => ({ meta: [
-    { title: "Camden Noise Map — loudest & busiest streets" },
+    { title: "QuietCast — The noise forecast for Camden" },
     { name: "description", content: "Measure and share Camden noise, explore live hotspots, and follow minute-by-minute noise history." },
-    { property: "og:title", content: "Camden Noise Map — loudest & busiest streets" },
+    { property: "og:title", content: "QuietCast — The noise forecast for Camden" },
     { property: "og:description", content: "Explore live noise reports and minute-by-minute noise history across Camden Town." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary_large_image" },
   ] }),
-  validateSearch: (search: Record<string, unknown>): { view?: MainView } => {
-    const v = search["view"];
-    return v === "noise" || v === "crowds" || v === "council" || v === "forecast" ? { view: v } : {};
+  validateSearch: (search: Record<string, unknown>): { view?: MainView; area?: string } => {
+    const v = search["view"]; const a = search["area"];
+    const area = typeof a === "string" && a && a !== "camden" ? { area: a } : {};
+    return v === "noise" || v === "crowds" || v === "council" || v === "forecast" || v === "outlook" ? { view: v, ...area } : area;
   },
   component: Index,
 });
 
 function Index() {
-  const { view } = Route.useSearch();
+  const { view, area: areaId } = Route.useSearch();
+  const area = areaById(areaId);
   const navigate = Route.useNavigate();
   const theme = useResolvedTheme();
-  const home = !view; const council = view === "council"; const forecast = view === "forecast";
+  const home = !view; const outlook = view === "outlook"; const council = view === "council"; const forecast = view === "forecast";
   const mode: ViewMode = view === "crowds" ? "crowds" : "noise";
   const [selected, setSelected] = useState("ballroom");
   const [flyTo, setFlyTo] = useState<string | null>(null);
@@ -62,22 +67,30 @@ function Index() {
   const calmCount = calmPlaceCount(ranked, threshold, signals);
   const count = data.summary.reduce((sum, row) => sum + Number(row.report_count), 0);
   const openView = (next: MainView) => { void navigate({ to: "/", search: { view: next } }); };
-  const topNav = <TopNav current={view ?? "home"} />;
+  const selectArea = (id: string) => { void navigate({ to: "/", search: { ...(view ? { view } : {}), ...(id !== "camden" ? { area: id } : {}) } }); };
+  const topNav = <TopNav current={home ? "home" : outlook ? "outlook" : council ? "council" : "map"} />;
+  const brandHeader = <header className="home-header">
+      <div className="brand"><h1>QuietCast</h1><p>The noise forecast for Camden</p></div>
+      <div className="brand-side"><div className="eyebrow"><span className="eyebrow-dot" />{status.toUpperCase()}</div><DemoActions /></div>
+    </header>;
+  const chips = <AreaChips current={area.id} onSelect={selectArea} />;
   const details = detailPlace && <PlaceDetails key={detailPlace} place={reportLocations.find(place => place.id === detailPlace) ?? venue} threshold={threshold} measured={ranked.find(p => p.id === detailPlace)?.noise ?? (reportLocations.find(p => p.id === detailPlace)?.noise ?? 0)} feedback={feedback} hidden={hidden.has(detailPlace)} now={fetchedAt} onClose={() => setDetailPlace(null)} />;
   if (home) return <>{topNav}<main className="home-page view-fade">
-    <header className="home-header">
-      <div className="eyebrow"><span className="eyebrow-dot" />CAMDEN NOISE · {status.toUpperCase()}</div>
-      <DemoActions />
-    </header>
-    
+    {brandHeader}
+    {chips}
     <div className="home-grid">
-      <ClientOnly fallback={<section className="home-forecast" aria-busy="true" />}><HomeForecast locations={livePlaces(data, "noise")} threshold={threshold} signals={signals} onEvidence={id => { setEvidenceStreet(id); openView("council"); }} onOpenPlace={setDetailPlace} /></ClientOnly>
+      <ClientOnly fallback={<section className="home-forecast" aria-busy="true" />}><HomeForecast area={area} locations={livePlaces(data, "noise")} threshold={threshold} signals={signals} onEvidence={id => { setEvidenceStreet(id); openView("council"); }} onOpenPlace={setDetailPlace} /></ClientOnly>
       <aside className="home-side">
         <ComfortControl threshold={threshold} count={calmCount} onChange={setThreshold} onMeasure={() => void navigate({ to: "/measure" })} />
         <div className="live-counter" role="status">Live reports: <strong>{count}</strong> in the last 10 minutes</div>
       </aside>
     </div>
     {details}
+  </main></>;
+  if (outlook) return <>{topNav}<main className="home-page view-fade">
+    {brandHeader}
+    {chips}
+    <ClientOnly fallback={<section className="outlook-view" aria-busy="true" />}><OutlookView area={area} camdenPlaces={livePlaces(data, "noise")} threshold={threshold} /></ClientOnly>
   </main></>;
   function selectFromMap(id: string) {
     setSelected(id);
@@ -90,6 +103,7 @@ function Index() {
         <div className="eyebrow"><span className="eyebrow-dot" />CAMDEN · {status.toUpperCase()}</div>
         <DemoActions />
         <h1>Where Camden<br />gets loud</h1>
+        {!council && <div className="map-modes" role="group" aria-label="Map layer">{([["noise", "Noise"], ["crowds", "Crowds"], ["forecast", "All places"]] as const).map(([id, label]) => <button key={id} type="button" aria-pressed={view === id} onClick={() => openView(id)}>{label}</button>)}</div>}
         <p className="subtitle">Hotspots of noise and crowding affecting residents.</p>
       </header>
       <ComfortControl threshold={threshold} count={calmCount} onChange={setThreshold} onMeasure={() => measurement.current?.startComfortMeasurement()} />
