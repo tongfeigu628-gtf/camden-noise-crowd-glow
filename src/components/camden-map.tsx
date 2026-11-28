@@ -4,10 +4,11 @@ import { Button } from '@/components/ui/button';
 import { intensity, type Place, type ViewMode } from '@/lib/camden-data';
 import { loadGoogleMaps, googleTokenColor } from '@/lib/google-map-loader';
 import { useLiveLocation } from '@/hooks/use-live-location';
+import { isCalmForYou } from '@/lib/comfort';
 
-type Props={mode:ViewMode;selected:string;onSelect:(id:string)=>void;flyTo:string|null;locations:Place[];pulse:{location:string;token:number}|null};
+type Props={mode:ViewMode;selected:string;onSelect:(id:string)=>void;flyTo:string|null;locations:Place[];pulse:{location:string;token:number}|null;comfortThreshold:number};
 type Glow={place:Place;element:HTMLButtonElement;overlay:google.maps.OverlayView};
-export default function CamdenMap({mode,selected,onSelect,flyTo,locations,pulse}:Props) {
+export default function CamdenMap({mode,selected,onSelect,flyTo,locations,pulse,comfortThreshold}:Props) {
  const container=useRef<HTMLDivElement>(null);const map=useRef<google.maps.Map|null>(null);const sdk=useRef<typeof google.maps|null>(null);const glows=useRef<Glow[]>([]);const select=useRef(onSelect);select.current=onSelect;
  const [ready,setReady]=useState(false);const [failed,setFailed]=useState(false);
  const location=useLiveLocation();
@@ -50,13 +51,14 @@ export default function CamdenMap({mode,selected,onSelect,flyTo,locations,pulse}
   }
   glows.current=locations.map(place=>{
    const element=document.createElement('button');element.className='heat-marker google-glow';element.setAttribute('aria-label',`Select ${place.name}`);element.setAttribute('aria-pressed',String(place.id===selected));element.dataset['place']=place.id;element.dataset['intensity']=intensity(place,mode);element.dataset['selected']=String(place.id===selected);element.addEventListener('click',()=>select.current(place.id));maps.OverlayView.preventMapHitsAndGesturesFrom(element);
+   element.dataset['comfort']=isCalmForYou(place.noise,comfortThreshold)?'calm':'outside';
    const dot=document.createElement('span');dot.className='heat-dot';element.append(dot);
    let label:HTMLDivElement|null=null;
-   if(place.id===selected){label=document.createElement('div');label.className='place-label google-place-label';const name=document.createElement('strong');name.textContent=place.name;const value=document.createElement('span');value.textContent=mode==='noise'?`${place.noise} dB`:`${place.crowds}% busy`;label.append(name,value);}
+   if(place.id===selected){label=document.createElement('div');label.className='place-label google-place-label';label.dataset['comfort']=element.dataset['comfort'];const name=document.createElement('strong');name.textContent=place.name;const value=document.createElement('span');value.textContent=mode==='noise'?`${place.noise} dB`:`${place.crowds}% busy`;label.append(name,value);if(isCalmForYou(place.noise,comfortThreshold)){const tag=document.createElement('span');tag.className='calm-tag';tag.textContent='Calm for you';label.append(tag);}}
    const overlay=new PlaceGlow(place,element,label);overlay.setMap(instance);return {place,element,overlay};
   });
   return()=>{glows.current.forEach(glow=>glow.overlay.setMap(null));glows.current=[];};
- },[ready,locations,mode,selected]);
+ },[ready,locations,mode,selected,comfortThreshold]);
  useEffect(()=>{const place=locations.find(item=>item.id===flyTo);if(!ready||!place)return;map.current?.panTo({lat:place.coordinates[1],lng:place.coordinates[0]});map.current?.setZoom(16);},[flyTo,ready]);
  useEffect(()=>{if(!pulse)return;const glow=glows.current.find(item=>item.place.id===pulse.location);if(!glow)return;glow.element.classList.remove('report-pulse');void glow.element.offsetWidth;glow.element.classList.add('report-pulse');const timer=setTimeout(()=>glow.element.classList.remove('report-pulse'),2400);return()=>clearTimeout(timer);},[pulse,locations]);
  return <section className="map-region" aria-label="Camden noise and crowding map"><div ref={container} className="map-canvas" />

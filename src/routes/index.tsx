@@ -11,6 +11,9 @@ import { useLiveReports } from "@/hooks/use-live-reports";
 import { livePlaces, reportLocations, venue } from "@/lib/live-data";
 import { liveQuery } from "@/lib/live-query";
 import NoiseTimeline from "@/components/noise-timeline";
+import ComfortControl from "@/components/comfort-control";
+import { useComfortLevel } from "@/hooks/use-comfort-level";
+import { calmPlaceCount, isCalmForYou } from "@/lib/comfort";
 
 export const Route = createFileRoute("/")({
   loader: ({ context }) => context.queryClient.ensureQueryData(liveQuery),
@@ -31,7 +34,9 @@ function Index() {
   const [flyTo, setFlyTo] = useState<string | null>(null);
   const [council, setCouncil] = useState(false);
   const { data, status, pulse } = useLiveReports();
+  const { threshold, setThreshold } = useComfortLevel();
   const ranked = livePlaces(data, mode);
+  const calmCount = calmPlaceCount(ranked, threshold);
   const count = data.summary.reduce((sum, row) => sum + Number(row.report_count), 0);
   function selectFromMap(id: string) {
     setSelected(id);
@@ -45,6 +50,7 @@ function Index() {
         <h1>Where Camden<br />gets loud</h1>
         <p className="subtitle">Hotspots of noise and crowding affecting residents.</p>
       </header>
+      <ComfortControl threshold={threshold} count={calmCount} onChange={setThreshold} />
       <MeasurementPanel onReported={id => { setSelected(id); setFlyTo(id); }} />
       <div className="live-counter" role="status">Live reports: <strong>{count}</strong> in the last 10 minutes</div>
       <div className="tabs-wrap">
@@ -57,15 +63,15 @@ function Index() {
       {!council && mode === "noise" && <ClientOnly fallback={<div className="noise-timeline timeline-pending" aria-busy="true" />}><NoiseTimeline key={selected} place={reportLocations.find(place => place.id === selected) ?? venue} reports={data.reports ?? []} fetchedAt={data.fetchedAt ?? 0} /></ClientOnly>}
       <div className="list-heading"><span>{mode === "noise" ? "LOUDEST LOCATIONS" : "BUSIEST LOCATIONS"}</span><span>{mode === "noise" ? "AVG. dB" : "BUSY %"}</span></div>
       <div className="ranked-list">
-        {ranked.map((place, index) => <Button key={place.id} id={`row-${place.id}`} className="location-row" variant="ghost" data-selected={place.id === selected} aria-pressed={place.id === selected} onClick={() => { setSelected(place.id); setFlyTo(place.id); }}>
+        {ranked.map((place, index) => <Button key={place.id} id={`row-${place.id}`} className="location-row" variant="ghost" data-selected={place.id === selected} data-comfort={isCalmForYou(place.noise, threshold) ? "calm" : "outside"} aria-pressed={place.id === selected} onClick={() => { setSelected(place.id); setFlyTo(place.id); }}>
           <span className="rank">{String(index + 1).padStart(2, "0")}</span>
-          <span><span className="location-name">{place.name}</span><span className="location-detail">{place.type} · {mode === "noise" ? noiseLabel(place.noise) : crowdLabel(place.crowds)} · {mode === "noise" && data.summary.some(row => row.location === place.id) ? "Live" : "Sample"}</span></span>
+          <span><span className="location-name">{place.name}</span><span className="location-detail">{place.type} · {mode === "noise" ? noiseLabel(place.noise) : crowdLabel(place.crowds)} · {mode === "noise" && data.summary.some(row => row.location === place.id) ? "Live" : "Sample"}</span>{isCalmForYou(place.noise, threshold) && <span className="calm-tag">Calm for you</span>}</span>
           <span className="location-value">{mode === "noise" ? place.noise : place.crowds}<span className="location-unit">{mode === "noise" ? " dB" : "% busy"}</span></span>
         </Button>)}
       </div>
       <footer className="sidebar-footer"><Info size={12} /><span>{mode === "noise" ? "Live 10-minute averages; sample data elsewhere." : "Crowding values are sample data."}<br /><a href="https://maps.google.com/help/terms_maps/" target="_blank" rel="noreferrer">Google Maps terms</a> · <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">Google privacy</a></span></footer>
     </aside>
-    <CamdenMap mode={mode} selected={selected} onSelect={selectFromMap} flyTo={flyTo} locations={ranked} pulse={pulse} />
+    <CamdenMap mode={mode} selected={selected} onSelect={selectFromMap} flyTo={flyTo} locations={ranked} pulse={pulse} comfortThreshold={threshold} />
     {council && <CouncilView />}
   </main>;
 }

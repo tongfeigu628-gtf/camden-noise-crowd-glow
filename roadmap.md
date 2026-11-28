@@ -1,4 +1,9 @@
 # Camden Noise Map
+## Personal comfort level
+- [x] Add a device-saved 50–85 dB slider (default 65) and count of places under the threshold.
+- [x] Apply calm teal highlights and tags below the threshold; fade other map markers and list rows.
+- [x] Verify threshold boundaries, saved settings, live-data classification, and phone/desktop controls; ten comfort tests and browser flows passed.
+- [ ] Verify calm Google Maps glows on an authorized deployed origin — Maps rendering is not supported in the sandbox.
 ## Council and mobile corrections
 - [x] Vary four-week council history by place, match sources, and apply action thresholds; 17 council tests passed.
 - [x] Use one explicitly configured dark map style and raster renderer on all devices; hide the obstructing mobile location card.
