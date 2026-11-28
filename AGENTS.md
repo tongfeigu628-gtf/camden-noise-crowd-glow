@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## App architecture
+- Keep sample locations and ranking/label rules in a browser-safe data module so the list, map, and tests share one source of truth.
+- Initialize MapLibre and its Vite worker dynamically in an effect; this keeps browser-only map code out of SSR and uses the key-free OpenFreeMap dark style with attribution.
