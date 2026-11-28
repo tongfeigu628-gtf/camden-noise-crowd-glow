@@ -1,4 +1,9 @@
 # Camden Noise Map
+## Place detail panels
+- [x] Add 24-hour weekday/weekend sample profiles and quietest/loudest visiting times; ten hourly profile tests passed.
+- [x] Open the same comfort-colored detail chart from map and list selection handlers.
+- [x] Verify daily patterns, day switching, comfort colors, and desktop/mobile details through list selections.
+- [ ] Verify live Google Maps marker-to-details interaction on an authorized deployed origin — live Maps testing is unsupported in the sandbox.
 ## Personal comfort level
 - [x] Add a device-saved 50–85 dB slider (default 65) and count of places under the threshold.
 - [x] Apply calm teal highlights and tags below the threshold; fade other map markers and list rows.

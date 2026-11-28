@@ -14,6 +14,7 @@ import NoiseTimeline from "@/components/noise-timeline";
 import ComfortControl from "@/components/comfort-control";
 import { useComfortLevel } from "@/hooks/use-comfort-level";
 import { calmPlaceCount, isCalmForYou } from "@/lib/comfort";
+import PlaceDetails from "@/components/place-details";
 
 export const Route = createFileRoute("/")({
   loader: ({ context }) => context.queryClient.ensureQueryData(liveQuery),
@@ -33,6 +34,7 @@ function Index() {
   const [selected, setSelected] = useState("ballroom");
   const [flyTo, setFlyTo] = useState<string | null>(null);
   const [council, setCouncil] = useState(false);
+  const [detailPlace, setDetailPlace] = useState<string | null>(null);
   const { data, status, pulse } = useLiveReports();
   const { threshold, setThreshold } = useComfortLevel();
   const ranked = livePlaces(data, mode);
@@ -40,6 +42,7 @@ function Index() {
   const count = data.summary.reduce((sum, row) => sum + Number(row.report_count), 0);
   function selectFromMap(id: string) {
     setSelected(id);
+    setDetailPlace(id);
     document.getElementById(`row-${id}`)?.scrollIntoView({ block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
   }
   return <main className={`camden-app live-app${council ? " council-active" : ""}`}>
@@ -63,7 +66,7 @@ function Index() {
       {!council && mode === "noise" && <ClientOnly fallback={<div className="noise-timeline timeline-pending" aria-busy="true" />}><NoiseTimeline key={selected} place={reportLocations.find(place => place.id === selected) ?? venue} reports={data.reports ?? []} fetchedAt={data.fetchedAt ?? 0} /></ClientOnly>}
       <div className="list-heading"><span>{mode === "noise" ? "LOUDEST LOCATIONS" : "BUSIEST LOCATIONS"}</span><span>{mode === "noise" ? "AVG. dB" : "BUSY %"}</span></div>
       <div className="ranked-list">
-        {ranked.map((place, index) => <Button key={place.id} id={`row-${place.id}`} className="location-row" variant="ghost" data-selected={place.id === selected} data-comfort={isCalmForYou(place.noise, threshold) ? "calm" : "outside"} aria-pressed={place.id === selected} onClick={() => { setSelected(place.id); setFlyTo(place.id); }}>
+        {ranked.map((place, index) => <Button key={place.id} id={`row-${place.id}`} className="location-row" variant="ghost" data-selected={place.id === selected} data-comfort={isCalmForYou(place.noise, threshold) ? "calm" : "outside"} aria-pressed={place.id === selected} onClick={() => { setSelected(place.id); setFlyTo(place.id); setDetailPlace(place.id); }}>
           <span className="rank">{String(index + 1).padStart(2, "0")}</span>
           <span><span className="location-name">{place.name}</span><span className="location-detail">{place.type} · {mode === "noise" ? noiseLabel(place.noise) : crowdLabel(place.crowds)} · {mode === "noise" && data.summary.some(row => row.location === place.id) ? "Live" : "Sample"}</span>{isCalmForYou(place.noise, threshold) && <span className="calm-tag">Calm for you</span>}</span>
           <span className="location-value">{mode === "noise" ? place.noise : place.crowds}<span className="location-unit">{mode === "noise" ? " dB" : "% busy"}</span></span>
@@ -73,5 +76,6 @@ function Index() {
     </aside>
     <CamdenMap mode={mode} selected={selected} onSelect={selectFromMap} flyTo={flyTo} locations={ranked} pulse={pulse} comfortThreshold={threshold} />
     {council && <CouncilView />}
+    {detailPlace && <PlaceDetails key={detailPlace} place={reportLocations.find(place => place.id === detailPlace) ?? venue} threshold={threshold} onClose={() => setDetailPlace(null)} />}
   </main>;
 }

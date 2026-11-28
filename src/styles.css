@@ -322,3 +322,26 @@ select:focus-visible, input:focus-visible { outline: 2px solid var(--primary); o
 .heat-marker[data-comfort="calm"].report-pulse::after { border-color: var(--calm); }
 @media (max-width: 1100px) { .comfort-section { padding-left: 25px; padding-right: 25px; } }
 @media (max-width: 760px) { .comfort-section { order: 1; } }
+
+.place-details { width: min(560px, 100%); max-width: 560px; padding: 32px; overflow-y: auto; }
+.place-details > div:first-of-type { text-align: left; }
+.place-details .eyebrow { margin: 14px 28px 8px 0; }
+.place-details .place-details-title { font-size: 28px; line-height: 1.25; margin-right: 20px; overflow-wrap: anywhere; }
+.place-day-selector { display: flex; gap: 4px; margin-top: 26px; padding: 4px; border: 1px solid var(--border); border-radius: 6px; }
+.place-day-selector button { flex: 1; min-height: 40px; border-radius: 4px; }
+.visit-times { display: flex; gap: 20px; flex-wrap: wrap; padding: 24px 0; margin-bottom: 16px; border-bottom: 1px solid var(--border); }
+.visit-times > div { display: flex; align-items: center; gap: 10px; }
+.visit-times span { display: block; color: var(--muted-foreground); font-size: 11px; }
+.visit-times strong { display: block; font: 500 20px var(--font-mono); margin-top: 6px; }
+.quietest-time { color: var(--calm); }
+.loudest-time { color: var(--heat-orange); }
+.hourly-chart-heading { display: flex; align-items: center; justify-content: space-between; margin: 18px 0 10px; }
+.hourly-chart-heading h3 { display: flex; gap: 7px; align-items: center; font-size: 12px; font-weight: 500; }
+.hourly-chart-heading > span { color: var(--muted-foreground); font: 400 10px var(--font-mono); }
+.hourly-noise-chart { width: 100%; height: 260px; font-family: var(--font-mono); }
+.hourly-chart-legend { display: flex; flex-wrap: wrap; gap: 16px; margin: 12px 0 18px; color: var(--muted-foreground); font-size: 10px; }
+.hourly-chart-legend > span { display: flex; align-items: center; gap: 6px; }
+.hourly-chart-legend i { height: 7px; width: 7px; border-radius: 2px; }
+.calm-swatch { background: var(--calm); }
+.loud-swatch { background: var(--heat-orange); }
+@media (max-width: 760px) { .place-details { width: 100%; max-width: 100%; padding: 26px 22px; } .place-details .place-details-title { font-size: 25px; } .visit-times { gap: 18px; } .visit-times strong { font-size: 18px; } .hourly-noise-chart { height: 250px; } }

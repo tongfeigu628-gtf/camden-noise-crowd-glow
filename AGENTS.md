@@ -30,6 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## App architecture
+- Keep typical hourly profiles and visiting-time calculations in a browser-safe module, separate from live readings; map and list selections open the same detail panel using shared comfort classification.
 - Keep comfort classification shared between the map, list, and counter; hydrate the device-only preference in an effect and persist only user changes, so stored settings are not overwritten during SSR hydration.
 - Keep minute aggregation and clearly separated simulated timelines in a browser-safe module; render gaps for unreported minutes, and mount the clock-driven chart after hydration to prevent minute-boundary server/client text mismatches.
 - Keep sample locations and ranking/label rules in a browser-safe data module so the list, map, and tests share one source of truth.
