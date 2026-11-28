@@ -5,11 +5,11 @@ import { intensity, type Place, type ViewMode } from '@/lib/camden-data';
 import { loadGoogleMaps, googleTokenColor } from '@/lib/google-map-loader';
 import { useLiveLocation } from '@/hooks/use-live-location';
 import { isPlaceCalmForYou, HIDDEN_NOISE_WARNING, type ResidentSignals } from '@/lib/comfort';
-import { legendItems, markerSize, noiseTone } from '@/lib/noise-scale';
+import { haloPeriod, haloRadius, legendItems, markerSize, noiseTone, toneVar, type NoiseTone } from '@/lib/noise-scale';
 import { clockLabel, noiseAtHour, timelapseHourAt, TIMELAPSE_MS } from '@/lib/day-timelapse';
 
 type Props={mode:ViewMode;selected:string;onSelect:(id:string)=>void;flyTo:string|null;locations:Place[];pulse:{location:string;token:number}|null;comfortThreshold:number;hidden?:string[];signals?:ResidentSignals};
-type Glow={place:Place;element:HTMLButtonElement;overlay:google.maps.OverlayView};
+type Glow={place:Place;element:HTMLButtonElement;overlay:google.maps.OverlayView;circle:google.maps.Circle;radius:number};
 export default function CamdenMap({mode,selected,onSelect,flyTo,locations,pulse,comfortThreshold,hidden=[],signals={}}:Props) {
  const hiddenKey=hidden.join(',');
  const container=useRef<HTMLDivElement>(null);const map=useRef<google.maps.Map|null>(null);const sdk=useRef<typeof google.maps|null>(null);const glows=useRef<Glow[]>([]);const select=useRef(onSelect);select.current=onSelect;
@@ -45,11 +45,11 @@ export default function CamdenMap({mode,selected,onSelect,flyTo,locations,pulse,
    {featureType:'water',elementType:'geometry',stylers:[{color:googleTokenColor('--map-water')}]},
    {featureType:'poi',stylers:[{visibility:'off'}]},
   ]});setReady(true);
- }).catch(()=>{if(!disposed)setFailed(true);});return()=>{disposed=true;glows.current.forEach(glow=>glow.overlay.setMap(null));glows.current=[];if(map.current&&sdk.current)sdk.current.event.clearInstanceListeners(map.current);map.current=null;};},[]);
+ }).catch(()=>{if(!disposed)setFailed(true);});return()=>{disposed=true;glows.current.forEach(glow=>{glow.overlay.setMap(null);glow.circle.setMap(null);});glows.current=[];if(map.current&&sdk.current)sdk.current.event.clearInstanceListeners(map.current);map.current=null;};},[]);
  useEffect(()=>{
   const currentSdk=sdk.current;const currentMap=map.current;if(!ready||!currentSdk||!currentMap)return;
   const maps=currentSdk;const instance=currentMap;
-  glows.current.forEach(glow=>glow.overlay.setMap(null));
+  glows.current.forEach(glow=>{glow.overlay.setMap(null);glow.circle.setMap(null);});
   class PlaceGlow extends maps.OverlayView {
    place:Place;element:HTMLButtonElement;label:HTMLDivElement|null;
    constructor(place:Place,element:HTMLButtonElement,label:HTMLDivElement|null){super();this.place=place;this.element=element;this.label=label;}
@@ -70,12 +70,17 @@ export default function CamdenMap({mode,selected,onSelect,flyTo,locations,pulse,
    element.style.setProperty('--size',`${markerSize(mode==='noise'?place.noise:45+place.crowds*0.4)}px`);
    let label:HTMLDivElement|null=null;
    if(place.id===selected){label=document.createElement('div');label.className='place-label google-place-label';label.setAttribute('role','tooltip');label.dataset['comfort']=element.dataset['comfort'];const name=document.createElement('strong');name.textContent=place.name;const value=document.createElement('span');value.textContent=mode==='noise'?`${place.noise} dB`:`${place.crowds}% busy`;label.append(name,value);if(isHidden||signals[place.id]?.hidden){const warn=document.createElement('span');warn.className='hidden-warning';warn.textContent=HIDDEN_NOISE_WARNING;label.append(warn);}else if(calmOk){const tag=document.createElement('span');tag.className='calm-tag';tag.textContent='Calm for you';label.append(tag);}}
-   const overlay=new PlaceGlow(place,element,label);overlay.setMap(instance);return {place,element,overlay};
+   const overlay=new PlaceGlow(place,element,label);overlay.setMap(instance);
+   const db=mode==='noise'?place.noise:45+place.crowds*0.4;const radius=haloRadius(db);
+   const circle=new maps.Circle({map:instance,center:{lat:place.coordinates[1],lng:place.coordinates[0]},radius,fillColor:googleTokenColor(toneVar[tone]),fillOpacity:0.22,strokeOpacity:0,strokeWeight:0,clickable:false});
+   return {place,element,overlay,circle,radius};
   });
-  return()=>{glows.current.forEach(glow=>glow.overlay.setMap(null));glows.current=[];};
+  return()=>{glows.current.forEach(glow=>{glow.overlay.setMap(null);glow.circle.setMap(null);});glows.current=[];};
  },[ready,locations,mode,selected,comfortThreshold,hiddenKey,signals]);
- useEffect(()=>{glows.current.forEach(({place,element})=>{const isHidden=element.dataset['hidden']==='true';const db=lapseHour===null?place.noise:noiseAtHour(place,lapseHour);element.dataset['tone']=noiseTone(db,lapseHour!==null||isPlaceCalmForYou(place,comfortThreshold,signals)?comfortThreshold:0,isHidden&&lapseHour===null);element.style.setProperty('--size',`${markerSize(mode==='noise'||lapseHour!==null?db:45+place.crowds*0.4)}px`);});},[lapseHour,ready,locations,mode,selected,comfortThreshold,hiddenKey,signals]);
+ useEffect(()=>{glows.current.forEach(({place,element})=>{const isHidden=element.dataset['hidden']==='true';const db=lapseHour===null?place.noise:noiseAtHour(place,lapseHour);element.dataset['tone']=noiseTone(db,lapseHour!==null||isPlaceCalmForYou(place,comfortThreshold,signals)?comfortThreshold:0,isHidden&&lapseHour===null);const sized=mode==='noise'||lapseHour!==null?db:45+place.crowds*0.4;element.style.setProperty('--size',`${markerSize(sized)}px`);const glow=glows.current.find(g=>g.element===element);if(glow){glow.radius=haloRadius(sized);glow.circle.setOptions({fillColor:googleTokenColor(toneVar[element.dataset['tone'] as NoiseTone]),radius:glow.radius});}});},[lapseHour,ready,locations,mode,selected,comfortThreshold,hiddenKey,signals]);
  useEffect(()=>{const place=locations.find(item=>item.id===flyTo);if(!ready||!place)return;map.current?.panTo({lat:place.coordinates[1],lng:place.coordinates[0]});map.current?.setZoom(16);},[flyTo,ready]);
+ // Gentle halo pulse in metres; off under reduced motion. ~30fps keeps it cheap.
+ useEffect(()=>{if(!ready||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;let raf=0;let last=0;const tick=(t:number)=>{raf=requestAnimationFrame(tick);if(t-last<33)return;last=t;for(const g of glows.current){const period=haloPeriod[(g.element.dataset['tone'] as NoiseTone)]??3000;const w=(Math.sin((t/period)*Math.PI*2)+1)/2;g.circle.setOptions({radius:g.radius*(0.9+w*0.2),fillOpacity:0.18+w*0.07});}};raf=requestAnimationFrame(tick);return()=>cancelAnimationFrame(raf);},[ready]);
  useEffect(()=>{if(!pulse)return;const glow=glows.current.find(item=>item.place.id===pulse.location);if(!glow)return;glow.element.classList.remove('report-pulse');void glow.element.offsetWidth;glow.element.classList.add('report-pulse');const timer=setTimeout(()=>glow.element.classList.remove('report-pulse'),2400);return()=>clearTimeout(timer);},[pulse,locations]);
  return <section className="map-region" aria-label="Camden noise and crowding map"><div ref={container} className="map-canvas" />
   <div className="map-heading"><MapPin size={17}/><div><strong>CAMDEN TOWN</strong><span>LONDON · NW1</span></div></div>

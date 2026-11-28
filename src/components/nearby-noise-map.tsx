@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Place } from '@/lib/camden-data';
 import { loadGoogleMaps, googleTokenColor } from '@/lib/google-map-loader';
-import { markerSize, noiseTone } from '@/lib/noise-scale';
+import { haloRadius, markerSize, noiseTone, toneVar } from '@/lib/noise-scale';
 import type { LatLng } from '@/lib/nearby';
 
 /** Precipitation-map style card: nearby places shown as clean markers coloured by the shared scale. */
@@ -36,6 +36,7 @@ export default function NearbyNoiseMap({ places, center, showUser, user, thresho
       el.dataset['tone'] = noiseTone(p.noise, threshold, hiddenKey.split(',').includes(p.id)); el.dataset['place'] = p.id;
       el.style.setProperty('--size', `${markerSize(p.noise)}px`);
       const o = new Dot(p, el); o.setMap(m); shapes.push(o);
+      shapes.push(new google.maps.Circle({ map: m, center: { lat: p.coordinates[1], lng: p.coordinates[0] }, radius: haloRadius(p.noise), fillColor: googleTokenColor(toneVar[el.dataset['tone'] as keyof typeof toneVar]), fillOpacity: 0.22, strokeOpacity: 0, strokeWeight: 0, clickable: false }));
     }
     const me = user ?? center;
     return () => shapes.forEach(s => s.setMap(null));
