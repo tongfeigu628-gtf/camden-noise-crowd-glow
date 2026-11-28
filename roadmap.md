@@ -1,4 +1,7 @@
 # Camden Noise Map
+## Minute-by-minute noise timeline
+- [x] Add a selected-location noise chart with minute averages, time scrubbing, playback, and smooth sample history.
+- [x] Verify minute aggregation, missing-data handling, saved live reports in the chart, and desktop/mobile layout; 20 data tests passed.
 ## Live device location
 - [x] Add opt-in real-time device location, a private map marker, accuracy circle, stop control, and permission errors.
 - [x] Verify live coordinate updates, stop/unmount cleanup, permission denial, and mobile layout; five location tests passed.

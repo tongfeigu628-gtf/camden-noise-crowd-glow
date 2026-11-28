@@ -8,16 +8,17 @@ import MeasurementPanel from "@/components/measurement-panel";
 import DemoActions from "@/components/demo-actions";
 import CouncilView from "@/components/council-view";
 import { useLiveReports } from "@/hooks/use-live-reports";
-import { livePlaces } from "@/lib/live-data";
+import { livePlaces, reportLocations, venue } from "@/lib/live-data";
 import { liveQuery } from "@/lib/live-query";
+import NoiseTimeline from "@/components/noise-timeline";
 
 export const Route = createFileRoute("/")({
   loader: ({ context }) => context.queryClient.ensureQueryData(liveQuery),
   head: () => ({ meta: [
     { title: "Camden Noise Map — loudest & busiest streets" },
-    { name: "description", content: "Explore Camden Town’s loudest and busiest streets with an interactive map of sample noise and crowding data." },
+    { name: "description", content: "Measure and share Camden noise, explore live hotspots, and follow minute-by-minute noise history." },
     { property: "og:title", content: "Camden Noise Map — loudest & busiest streets" },
-    { property: "og:description", content: "Explore noise and crowding hotspots across Camden Town." },
+    { property: "og:description", content: "Explore live noise reports and minute-by-minute noise history across Camden Town." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary_large_image" },
   ] }),
@@ -53,6 +54,7 @@ function Index() {
           <Button className="view-button" variant={council ? "default" : "ghost"} aria-pressed={council} onClick={() => setCouncil(true)}>For the council</Button>
         </div>
       </div>
+      {!council && mode === "noise" && <NoiseTimeline key={selected} place={reportLocations.find(place => place.id === selected) ?? venue} reports={data.reports ?? []} fetchedAt={data.fetchedAt ?? 0} />}
       <div className="list-heading"><span>{mode === "noise" ? "LOUDEST LOCATIONS" : "BUSIEST LOCATIONS"}</span><span>{mode === "noise" ? "AVG. dB" : "BUSY %"}</span></div>
       <div className="ranked-list">
         {ranked.map((place, index) => <Button key={place.id} id={`row-${place.id}`} className="location-row" variant="ghost" data-selected={place.id === selected} aria-pressed={place.id === selected} onClick={() => { setSelected(place.id); setFlyTo(place.id); }}>

@@ -30,6 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## App architecture
+- Keep minute aggregation and clearly separated simulated timelines in a browser-safe module; render gaps for unreported minutes, so time charts never fabricate live measurements.
 - Keep sample locations and ranking/label rules in a browser-safe data module so the list, map, and tests share one source of truth.
 - Load Google Maps JavaScript via an effect-owned asynchronous callback loader; use app-owned OverlayView glows, semantic-token map styles, and preserve Google attribution without browser Places calls.
 - Read public live aggregates through a server function and a shared Query key; anonymous validated reports use RLS, while effect-owned realtime subscriptions invalidate that key on inserts and reset signals.

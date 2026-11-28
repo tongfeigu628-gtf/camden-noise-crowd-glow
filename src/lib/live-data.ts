@@ -1,10 +1,11 @@
 import { places, type Place, type ViewMode } from './camden-data';
+import type { TimedReport } from './noise-timeline';
 export const sources = ['music', 'crowds', 'busking', 'traffic', 'construction', 'talking'] as const;
 export type NoiseSource = typeof sources[number];
 export const venue: Place = { id: 'venue', name: 'Hackathon venue (this room)', type: 'Shop / venue', noise: 70, crowds: 0, coordinates: [-0.1440, 51.5395] };
 export const reportLocations = [venue, ...places];
 export type LiveSummary = { location: string; report_count: number; average_db: number };
-export type LiveData = { summary: LiveSummary[]; venueExists: boolean };
+export type LiveData = { summary: LiveSummary[]; venueExists: boolean; reports?: TimedReport[]; fetchedAt?: number };
 export function livePlaces(data: LiveData, mode: ViewMode): Place[] {
  const locations = data.venueExists ? reportLocations : places;
  return locations.map(place => {
