@@ -1,0 +1,1 @@
+ALTER TABLE public.noise_reports ADD COLUMN IF NOT EXISTS street_name text CHECK (street_name IS NULL OR char_length(street_name) <= 80);

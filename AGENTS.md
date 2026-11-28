@@ -49,7 +49,7 @@ use the editor.
 - Theme: device-only Day/Night/Auto choice in `src/lib/theme.ts` (Auto by London hour) sets `html[data-theme]` after hydration; Google maps remount on theme change because their styles read tokens once.
 - Feedback comments publish only via the `submitReportWithComment` server function after AI moderation (anon RLS requires comment IS NULL); "I hear this too" taps live in `feedback_echoes` (one per device per item, counts only via SECURITY DEFINER function) and add support figures in council evidence.
 - Map markers, legend and Home tint all use `noiseTone`/`markerSize` from `src/lib/noise-scale.ts` (`--scale-*` tokens): one colour scale everywhere keeps the legend truthful.
-- "Play the day" frames come from `src/lib/day-timelapse.ts` (typical Saturday profiles) and restyle existing map markers in place rather than recreating overlays, so colour/size transitions stay smooth; every animation is CSS or rAF and disabled under prefers-reduced-motion.
+- "Play the day" (`lib/day-timelapse.ts`) restyles markers in place for smooth transitions; all animation is CSS/rAF, off under reduced motion.
 - "Calm for you" is decided only by `isPlaceCalmForYou` in `src/lib/comfort.ts` (quiet meter + not Hidden noise + annoyance < 6/10 or none), fed by `residentSignals`; never recommend from dB alone.
 - Areas (`src/lib/areas.ts`) live in the `?area=` search param (absent = Camden Town); non-Camden areas are sample places with an explicit `profile`, and resident signals/Hidden noise apply only to Camden.
 - Today/Outlook insights (sleep index, calm hours, source mix, 7-day and yearly outlook, advice) come from the browser-safe `src/lib/noise-insights.ts` and are always labelled sample data.
@@ -57,3 +57,4 @@ use the editor.
 - Reports come from a fixed 3-second recording (`MEASURE_MS`): energy-average and peak via `energyAverageDb`/`peakDb` in `src/lib/live-data.ts`; location is pre-filled from one-off geolocation (venue beyond 500 m/unavailable) and never uploaded; comments are sent only with the sharing tick.
 - "Today, hour by hour" (`src/components/today-hourly-chart.tsx` + browser-safe `src/lib/today-hourly.ts`) replaces both the Next-hour and Hourly forecast cards on Today and the Forecast view: 24 typical bars on a fixed 40–90 dB scale, current hour anchored to the live reading, coloured by `noiseTone`.
 - YAMNet sound recognition runs in-browser (`use-sound-classifier.ts`, `lib/sound-tags.ts`); PCM stays in memory, only `ai_tag`/`ai_confidence` are stored beside the chosen tag.
+- Auto measure (`lib/auto-report.ts`): snap ≤150 m, else geocoded `street_name` filed under nearest place (coords never stored); only the 1–10 bother scale is visible.

@@ -57,6 +57,7 @@ export type Database = {
           id: string
           location: string
           source: string
+          street_name: string | null
         }
         Insert: {
           created_at?: string
@@ -64,6 +65,7 @@ export type Database = {
           id?: string
           location?: string
           source?: string
+          street_name?: string | null
         }
         Update: {
           created_at?: string
@@ -71,6 +73,7 @@ export type Database = {
           id?: string
           location?: string
           source?: string
+          street_name?: string | null
         }
         Relationships: []
       }

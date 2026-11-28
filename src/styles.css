@@ -887,3 +887,19 @@ html[data-theme="night"] .noise-glow, :root:not([data-theme]) .noise-glow { mix-
 @media (min-width: 900px) { .measure-sheet { left: auto; right: 24px; bottom: 24px; width: 400px; border-radius: 24px; } }
 @keyframes sheet-up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .measure-sheet { animation: none; } }
+
+/* Auto-generated report card */
+.auto-report { display: grid; gap: 8px; width: 100%; padding: 18px; border-radius: 22px; background: color-mix(in oklab, var(--card) 80%, transparent); box-shadow: 0 10px 30px -18px rgb(0 0 0 / .35); }
+.auto-report-place { display: flex; align-items: center; gap: 6px; margin: 0; font-weight: 600; letter-spacing: -0.01em; }
+.auto-report-main { margin: 0; font-size: 15px; }
+.auto-report-main output { font-size: 34px; font-weight: 300; letter-spacing: -0.03em; }
+.auto-report-heard { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; font-size: 14px; }
+.auto-report-sentence { margin: 0; font-style: italic; color: var(--muted-foreground); }
+.bother-scale { border: 0; padding: 0; margin: 16px 0 8px; }
+.bother-scale legend { font-weight: 600; margin-bottom: 10px; }
+.bother-buttons { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 640px) { .bother-buttons { grid-template-columns: repeat(10, minmax(0, 1fr)); } }
+.bother-buttons button { min-height: 48px; border-radius: 14px; font-size: 18px; font-weight: 600; color: var(--foreground); background: color-mix(in oklab, var(--bother) 22%, transparent); transition: transform .15s, background .15s; }
+.bother-buttons button[aria-pressed="true"] { background: var(--bother); color: white; transform: scale(1.06); }
+.bother-ends { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted-foreground); margin-top: 6px; }
+.details-toggle { display: flex; align-items: center; gap: 4px; margin: 12px auto 0; font-size: 14px; color: var(--muted-foreground); min-height: 44px; }
