@@ -664,3 +664,8 @@ h1, h2, h3 { letter-spacing: -0.025em; font-weight: 600; line-height: 1.15; }
   body, .nav-pill, .theme-switch button, .location-row, .forecast-card { transition: none; }
 }
 .measure-page > * { order: 0 !important; }
+.echo-row { display: flex; align-items: center; gap: 10px; margin-top: 6px; flex-wrap: wrap; }
+.echo-button { height: 30px; border-radius: 999px; background: var(--accent); font-size: 12.5px; }
+.echo-button[aria-pressed="true"] { color: var(--calm); background: color-mix(in oklab, var(--calm) 14%, transparent); opacity: 1; }
+.echo-count { font-size: 12px; color: var(--muted-foreground); }
+.moderation-note { margin-top: 6px; padding: 10px 12px; border-radius: 14px; font-size: 13px; line-height: 1.5; background: color-mix(in oklab, var(--amber) 14%, transparent); color: var(--foreground); }

@@ -1,10 +1,11 @@
+import type { FeedbackItem } from '@/lib/resident-feedback';
 import { useState } from 'react';
 import { Check, Copy, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { evidenceSummary, evidenceText, type CouncilRow } from '@/lib/council-evidence';
 import type { LiveSummary } from '@/lib/live-data';
 
-export default function CouncilEvidence({ rows, live, initialStreet }: { rows: CouncilRow[]; live: LiveSummary[]; initialStreet?: string | undefined }) {
+export default function CouncilEvidence({ rows, live, initialStreet, feedback = [] }: { rows: CouncilRow[]; live: LiveSummary[]; initialStreet?: string | undefined; feedback?: FeedbackItem[] }) {
   const [open, setOpen] = useState(Boolean(initialStreet));
   const [street, setStreet] = useState(initialStreet ?? rows[0]?.place.id ?? '');
   const [generated, setGenerated] = useState<string | null>(null);
@@ -12,7 +13,7 @@ export default function CouncilEvidence({ rows, live, initialStreet }: { rows: C
   const [fallback, setFallback] = useState(false);
   const [busy, setBusy] = useState(false);
   const row = rows.find(item => item.place.id === generated);
-  const summary = row ? evidenceSummary(row, live) : null;
+  const summary = row ? evidenceSummary(row, live, feedback) : null;
   const text = summary ? evidenceText(summary) : '';
   const copied = copiedText === text && text !== '';
 
@@ -44,6 +45,7 @@ export default function CouncilEvidence({ rows, live, initialStreet }: { rows: C
           <div><dt>Peak hour</dt><dd>{summary.peakHour}</dd></div>
           <div><dt>Main source</dt><dd>{summary.source}</dd></div>
           <div><dt>Resident reports · last 10 min</dt><dd>{summary.residentReports}</dd></div>
+          <div><dt>“I hear this too”</dt><dd>{summary.support}{summary.sampleSupport ? <small> · {summary.sampleSupport} sample</small> : null}</dd></div>
         </dl>
         <div className="evidence-action"><span>Suggested action</span><strong>{summary.action}</strong></div>
         <p className="privacy-note">Loud nights, peak hour, source and action use simulated history, not measured evidence. Resident reports count anonymous submissions, not unique or verified residents; readings are uncalibrated.</p>

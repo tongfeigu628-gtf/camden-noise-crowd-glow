@@ -6,7 +6,7 @@ export const venue: Place = { id: 'venue', name: 'Hackathon venue (this room)', 
 export const reportLocations = [venue, ...places];
 export type LiveSummary = { location: string; report_count: number; average_db: number };
 export type LiveFeedback = { id: string; location: string; annoyance: number; tag: string; comment: string | null; created_at: string };
-export type LiveData = { summary: LiveSummary[]; venueExists: boolean; reports?: TimedReport[]; fetchedAt?: number; feedback?: LiveFeedback[]; measured28?: { location: string; average_db: number }[]; highRaters?: { location: string; devices: number }[] };
+export type LiveData = { summary: LiveSummary[]; venueExists: boolean; reports?: TimedReport[]; fetchedAt?: number; feedback?: LiveFeedback[]; measured28?: { location: string; average_db: number }[]; highRaters?: { location: string; devices: number }[]; echoes?: { key: string; people: number }[] };
 export function livePlaces(data: LiveData, mode: ViewMode): Place[] {
  const locations = data.venueExists ? reportLocations : places;
  return locations.map(place => {

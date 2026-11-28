@@ -1,15 +1,17 @@
+import { useServerFn } from '@tanstack/react-start';
+import { submitReportWithComment } from '@/lib/feedback.functions';
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { Mic, MicOff, Send, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
-import { approximateDb, reportLocations, sources } from '@/lib/live-data';
+import { approximateDb, reportLocations, sources, type NoiseSource } from '@/lib/live-data';
 import { supabase } from '@/integrations/supabase/client';
 import { useQueryClient } from '@tanstack/react-query';
 import GuardianCertificate from '@/components/guardian-certificate';
 import { recordDeviceReport, type GuardianReceipt } from '@/lib/guardian';
 import { measuredComfortLimit, noiseComparison } from '@/lib/comfort-guidance';
 import { COMFORT_MIN, COMFORT_MAX } from '@/lib/comfort';
-import { deviceId, feedbackTags } from '@/lib/resident-feedback';
+import { deviceId, feedbackTags, type FeedbackTag } from '@/lib/resident-feedback';
 
 export type MeasurementHandle = { startComfortMeasurement: () => void; startMeasurement: () => void };
 type Props = { onReported: (id:string) => void; onComfortLimit: (db:number) => void; ref?: Ref<MeasurementHandle>; buttonLabel?: string };
@@ -24,6 +26,8 @@ export default function MeasurementPanel({onReported, onComfortLimit, ref, butto
  const [annoyance,setAnnoyance] = useState(5);
  const [tag,setTag] = useState<string>(feedbackTags[0]);
  const [comment,setComment] = useState('');
+ const [moderation,setModeration] = useState<string | null>(null);
+ const submitWithComment = useServerFn(submitReportWithComment);
  const stream = useRef<MediaStream|null>(null);
  const audio = useRef<AudioContext|null>(null);
  const frame = useRef(0);
@@ -79,16 +83,27 @@ export default function MeasurementPanel({onReported, onComfortLimit, ref, butto
   const value=state === 'live' ? currentDb.current : db;
   const reportedLocation = location;
   try {
-   const {data: saved,error}=await supabase.from('noise_reports').insert({location:reportedLocation,db:value,source}).select('id,created_at').single();
-   if(error) throw error;
-   const feedback = await supabase.from('resident_feedback').insert({report_id:saved.id,location:reportedLocation,annoyance,tag,comment:comment.trim().slice(0,200) || null,device_id:deviceId()});
-   const alreadyCounted = feedback.error?.code === '23505';
-   setComment('');
+   const trimmed = comment.trim().slice(0,200);
+   let saved: { id: string; created_at: string }; let feedbackState: 'saved'|'duplicate'|'failed';
+   if (trimmed) {
+    // Comments go through the server so they can be checked before publishing.
+    const result = await submitWithComment({ data: { location: reportedLocation, db: Math.round(value*10)/10, source: source as NoiseSource, annoyance, tag: tag as FeedbackTag, comment: trimmed, deviceId: deviceId() } });
+    if (!result.ok) { setModeration(result.reason === 'moderation' ? result.message : null); setMessage(result.reason === 'moderation' ? 'Nothing was saved yet. Edit your comment, then tap Report again.' : result.message); return; }
+    saved = result.report; feedbackState = result.feedback;
+   } else {
+    const {data,error}=await supabase.from('noise_reports').insert({location:reportedLocation,db:value,source}).select('id,created_at').single();
+    if(error) throw error;
+    saved = data;
+    const feedback = await supabase.from('resident_feedback').insert({report_id:saved.id,location:reportedLocation,annoyance,tag,comment:null,device_id:deviceId()});
+    feedbackState = feedback.error?.code === '23505' ? 'duplicate' : feedback.error ? 'failed' : 'saved';
+   }
+   const alreadyCounted = feedbackState === 'duplicate';
+   setComment(''); setModeration(null);
    deviceCount.current = recordDeviceReport(deviceCount.current);
    stop(); setState('idle');
    setCertificate({db:value,place:reportLocations.find(place=>place.id===reportedLocation)?.name ?? reportedLocation,createdAt:saved.created_at,count:deviceCount.current});
    setShowCertificate(true);
-   onReported(reportedLocation); setMessage(alreadyCounted ? `Reported ${value.toFixed(1)} dB. Your feedback for this place is already counted tonight.` : feedback.error ? `Reported ${value.toFixed(1)} dB, but your feedback was not saved.` : `Reported ${value.toFixed(1)} dB with your feedback. Thank you!`);
+   onReported(reportedLocation); setMessage(alreadyCounted ? `Reported ${value.toFixed(1)} dB. Your feedback for this place is already counted tonight.` : feedbackState === 'failed' ? `Reported ${value.toFixed(1)} dB, but your feedback was not saved.` : `Reported ${value.toFixed(1)} dB with your feedback. Thank you!`);
    void queryClient.invalidateQueries({queryKey:['live-reports']}).catch(() => {});
   } catch {setMessage('Report not saved. Check your connection and try again.');}
   finally {setSaving(false);reporting.current=false;}
@@ -128,7 +143,9 @@ export default function MeasurementPanel({onReported, onComfortLimit, ref, butto
    <Slider id="annoyance" aria-label="How much does this noise bother you?" min={1} max={10} step={1} value={[annoyance]} onValueChange={v=>setAnnoyance(v[0] ?? 5)} />
    <div className="feedback-tags" role="group" aria-label="What kind of noise?">{feedbackTags.map(t=><Button key={t} type="button" size="sm" variant={tag===t?'default':'outline'} aria-pressed={tag===t} onClick={()=>setTag(t)}>{t}</Button>)}</div>
    <label className="field-label" htmlFor="feedback-comment">Short comment (optional)</label>
-   <input id="feedback-comment" className="feedback-comment" maxLength={200} value={comment} onChange={e=>setComment(e.target.value)} placeholder="e.g. Bass through the walls after midnight" />
+   <input id="feedback-comment" className="feedback-comment" maxLength={200} value={comment} onChange={e=>{setComment(e.target.value); setModeration(null);}} aria-invalid={moderation ? true : undefined} aria-describedby={moderation ? 'comment-moderation' : undefined} placeholder="e.g. Bass through the walls after midnight" />
+   {moderation && <p id="comment-moderation" className="moderation-note" role="alert">{moderation}</p>}
+   <p className="privacy-note">Comments are checked before publishing for personal details and abuse, so everyone stays anonymous.</p>
    <p className="privacy-note">Counted once per place per night from this device. No name or contact details.</p>
    </fieldset>
    <Button className="report-button" disabled={saving||state==='starting'} onClick={() => void report()}><Send />{saving ? 'Reporting…' : 'Report'}</Button>

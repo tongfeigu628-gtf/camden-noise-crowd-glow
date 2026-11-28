@@ -14,6 +14,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      feedback_echoes: {
+        Row: {
+          created_at: string
+          device_id: string
+          feedback_key: string
+          id: string
+        }
+        Insert: {
+          created_at?: string
+          device_id: string
+          feedback_key: string
+          id?: string
+        }
+        Update: {
+          created_at?: string
+          device_id?: string
+          feedback_key?: string
+          id?: string
+        }
+        Relationships: []
+      }
       live_report_state: {
         Row: {
           id: number
@@ -102,6 +123,13 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      feedback_echo_counts: {
+        Args: never
+        Returns: {
+          feedback_key: string
+          people: number
+        }[]
+      }
       feedback_high_raters: {
         Args: never
         Returns: {

@@ -3,7 +3,8 @@ import type { LiveData } from './live-data';
 
 export const feedbackTags = ['Low hum / bass', 'Music', 'Voices / crowds', 'Traffic', 'Busking', 'Construction'] as const;
 export type FeedbackTag = typeof feedbackTags[number];
-export type FeedbackItem = { id: string; location: string; annoyance: number; tag: string; comment: string | null; createdAt: number; sample: boolean; device?: string };
+export type FeedbackItem = { id: string; location: string; annoyance: number; tag: string; comment: string | null; createdAt: number; sample: boolean; device?: string; echoes: number };
+export const ECHO_STORAGE_KEY = 'camden-noise-echoed';
 export const HIDDEN_NOISE_ACTION = 'Arrange a site visit to check for low-frequency noise';
 export const DEVICE_KEY = 'camden-noise-device-id';
 
@@ -20,13 +21,23 @@ const seeds: Record<string, Seed[]> = {
   canal: [[2,'Voices / crowds',8,'Peaceful most of the day']],
   'camden-road': [[6,'Traffic',5,'Lorries early morning']],
 };
+/** Labelled sample support counts; louder complaints attract more "I hear this too" taps. */
+export function sampleEchoBase(annoyance: number, index: number) { return Math.max(0, annoyance * 2 - 4 - index); }
 export function sampleFeedback(now: number): FeedbackItem[] {
-  return Object.entries(seeds).flatMap(([location, rows]) => rows.map(([annoyance, tag, hours, comment], i) => ({ id: `sample-${location}-${i}`, location, annoyance, tag, comment, createdAt: now - hours * H, sample: true, device: `sample-${location}-${i}` })));
+  return Object.entries(seeds).flatMap(([location, rows]) => rows.map(([annoyance, tag, hours, comment], i) => ({ id: `sample-${location}-${i}`, location, annoyance, tag, comment, createdAt: now - hours * H, sample: true, device: `sample-${location}-${i}`, echoes: sampleEchoBase(annoyance, i) })));
 }
 export function allFeedback(data: LiveData, now: number): FeedbackItem[] {
-  const live = (data.feedback ?? []).map(f => ({ id: f.id, location: f.location, annoyance: f.annoyance, tag: f.tag, comment: f.comment, createdAt: Date.parse(f.created_at), sample: false }));
-  return [...live, ...sampleFeedback(now)].sort((a, b) => b.createdAt - a.createdAt);
+  const echoes = new Map((data.echoes ?? []).map(e => [e.key, e.people]));
+  const live = (data.feedback ?? []).map(f => ({ id: f.id, location: f.location, annoyance: f.annoyance, tag: f.tag, comment: f.comment, createdAt: Date.parse(f.created_at), sample: false, echoes: echoes.get(f.id) ?? 0 }));
+  const samples = sampleFeedback(now).map(s => ({ ...s, echoes: s.echoes + (echoes.get(s.id) ?? 0) }));
+  return [...live, ...samples].sort((a, b) => b.createdAt - a.createdAt);
 }
+/** Extra support for a place: total "I hear this too" taps on its feedback (sample items included and labelled elsewhere). */
+export function placeSupport(items: FeedbackItem[], location: string) {
+  const rows = items.filter(i => i.location === location);
+  return { people: rows.reduce((s, r) => s + r.echoes, 0), sample: rows.filter(r => r.sample).reduce((s, r) => s + r.echoes, 0) };
+}
+export function echoLabel(count: number) { return count === 1 ? '1 person hears this too' : `${count} people hear this too`; }
 export function residentSummary(items: FeedbackItem[], location: string) {
   const rows = items.filter(i => i.location === location);
   if (!rows.length) return null;
