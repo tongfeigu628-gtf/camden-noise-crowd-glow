@@ -1,0 +1,27 @@
+import { createServerFn } from '@tanstack/react-start';
+import { createClient } from '@supabase/supabase-js';
+import type { Database } from '@/integrations/supabase/types';
+import type { LiveData } from './live-data';
+import { z } from 'zod';
+export const readLiveData = createServerFn({ method: 'GET' }).handler(async (): Promise<LiveData> => {
+ const key = process.env['SUPABASE_PUBLISHABLE_KEY'];
+ const url = process.env['SUPABASE_URL'];
+ if (!key || !url) throw new Error('Live reports are unavailable.');
+ const client = createClient<Database>(url,key, { auth: { persistSession:false, autoRefreshToken:false }, global: { fetch: (input,init) => { const headers = new Headers(init?.headers); if(key.startsWith('sb_') && headers.get('Authorization') === `Bearer ${key}`) headers.delete('Authorization'); headers.set('apikey',key); return fetch(input,{...init,headers}); } } });
+ const [summary, venue] = await Promise.all([client.rpc('noise_live_summary'), client.from('noise_reports').select('id', { count:'exact',head:true }).eq('location','venue')]);
+ if (summary.error || venue.error) throw new Error('Unable to load live reports.');
+ return { summary: summary.data ?? [], venueExists: (venue.count ?? 0) > 0 };
+});
+export const resetLiveReports = createServerFn({ method:'POST' }).inputValidator((input: unknown) => z.object({ passcode: z.string().min(1).max(256) }).parse(input)).handler(async ({ data }) => {
+ const passcode = process.env['PRESENTER_PASSCODE'];
+ if (!passcode) throw new Error('Presenter passcode has not been configured.');
+ const encoder = new TextEncoder();
+ const [expected,received] = await Promise.all([crypto.subtle.digest('SHA-256',encoder.encode(passcode)),crypto.subtle.digest('SHA-256',encoder.encode(data.passcode))]);
+ const a = new Uint8Array(expected); const b = new Uint8Array(received);
+ let difference = 0; for(let i=0;i<a.length;i++) difference |= (a[i] ?? 0) ^ (b[i] ?? 0);
+ if(difference !== 0) throw new Error('Incorrect presenter passcode.');
+ const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+ const { error } = await supabaseAdmin.from('live_report_state').update({reset_at:new Date().toISOString()}).eq('id',1);
+ if(error) throw new Error('Unable to clear reports. Please try again.');
+ return { success:true };
+});

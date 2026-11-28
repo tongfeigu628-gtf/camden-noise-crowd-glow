@@ -14,13 +14,58 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      live_report_state: {
+        Row: {
+          id: number
+          reset_at: string
+        }
+        Insert: {
+          id?: number
+          reset_at?: string
+        }
+        Update: {
+          id?: number
+          reset_at?: string
+        }
+        Relationships: []
+      }
+      noise_reports: {
+        Row: {
+          created_at: string
+          db: number
+          id: string
+          location: string
+          source: string
+        }
+        Insert: {
+          created_at?: string
+          db?: number
+          id?: string
+          location?: string
+          source?: string
+        }
+        Update: {
+          created_at?: string
+          db?: number
+          id?: string
+          location?: string
+          source?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      noise_live_summary: {
+        Args: never
+        Returns: {
+          average_db: number
+          location: string
+          report_count: number
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never
