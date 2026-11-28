@@ -27,9 +27,9 @@ export default function NearbyNoiseMap({ places, center, showUser }: { places: P
     const shapes: { setMap: (m: null) => void }[] = [];
     for (const p of places) {
       const color = googleTokenColor(tone(p.noise)); const center = { lat: p.coordinates[1], lng: p.coordinates[0] };
-      const base = 40 + Math.max(0, p.noise - 40) * 4;
+      const base = 25 + Math.max(0, p.noise - 40) * 2;
       // Two soft rings approximate a glow on the raster map.
-      shapes.push(new google.maps.Circle({ map: m, center, radius: base * 1.8, fillColor: color, fillOpacity: 0.12, strokeOpacity: 0, clickable: false }));
+      shapes.push(new google.maps.Circle({ map: m, center, radius: base * 1.6, fillColor: color, fillOpacity: 0.12, strokeOpacity: 0, clickable: false }));
       shapes.push(new google.maps.Circle({ map: m, center, radius: base, fillColor: color, fillOpacity: 0.3, strokeOpacity: 0, clickable: false }));
     }
     if (showUser) shapes.push(new google.maps.Marker({ map: m, position: { lat: center.latitude, lng: center.longitude }, title: 'You are here', zIndex: 1000, icon: { path: google.maps.SymbolPath.CIRCLE, scale: 7, fillColor: googleTokenColor('--location'), fillOpacity: 1, strokeColor: '#ffffff', strokeWeight: 3 } }));

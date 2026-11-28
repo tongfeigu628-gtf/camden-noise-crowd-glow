@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Clock, Footprints, LocateFixed, Mic, Navigation, Scale, Sparkles, Timer, Leaf, Volume1, Volume2, VolumeX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Link } from '@tanstack/react-router';
 import type { Place } from '@/lib/camden-data';
 import { isCalmForYou } from '@/lib/comfort';
 import { noiseComparison } from '@/lib/comfort-guidance';
@@ -8,6 +9,7 @@ import { dayRange, dayTypeFor, hourlyForecast, loudness, nextHour, nextHourSente
 import { hourLabel, typicalNoiseByHour, visitingTimes } from '@/lib/place-history';
 import { CAMDEN_TOWN, calmerNearby, nearestPlace, type LatLng } from '@/lib/nearby';
 import { useLiveLocation } from '@/hooks/use-live-location';
+import { useResolvedTheme } from '@/hooks/use-theme';
 import NearbyNoiseMap from '@/components/nearby-noise-map';
 import HowWeJudge from '@/components/how-we-judge';
 
@@ -15,11 +17,12 @@ const icons: Record<Loudness, typeof Leaf> = { calm: Leaf, moderate: Volume1, lo
 const levelName: Record<Loudness, string> = { calm: 'Calm', moderate: 'Moderate', loud: 'Loud', 'very-loud': 'Very loud' };
 const card = (db: number) => loudness(db) === 'calm' ? 'calm' : loudness(db) === 'moderate' ? 'moderate' : 'loud';
 
-type Props = { locations: Place[]; threshold: number; onMeasure: () => void; onEvidence: (id: string) => void; onOpenPlace: (id: string) => void };
-export default function HomeForecast({ locations, threshold, onMeasure, onEvidence, onOpenPlace }: Props) {
+type Props = { locations: Place[]; threshold: number; onEvidence: (id: string) => void; onOpenPlace: (id: string) => void };
+export default function HomeForecast({ locations, threshold, onEvidence, onOpenPlace }: Props) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => { const id = window.setInterval(() => setNow(new Date()), 60_000); return () => window.clearInterval(id); }, []);
   const location = useLiveLocation();
+  const theme = useResolvedTheme();
   const { start } = location;
   useEffect(() => { start(); }, [start]);
   const position: LatLng | null = location.position ? { latitude: location.position.latitude, longitude: location.position.longitude } : null;
@@ -46,7 +49,7 @@ export default function HomeForecast({ locations, threshold, onMeasure, onEviden
     </div>
     <article className="forecast-panel">
       <h3><Navigation size={13} />Noise map</h3>
-      <NearbyNoiseMap places={locations} center={origin} showUser={!usingFallback} />
+      <NearbyNoiseMap key={theme} places={locations} center={origin} showUser={!usingFallback} />
       <p className="privacy-note">Glows show approximate loudness: teal calm, amber moderate, orange and red loud.</p>
     </article>
     <article className="forecast-panel">
@@ -70,7 +73,7 @@ export default function HomeForecast({ locations, threshold, onMeasure, onEviden
       <h4>Calmest time to visit here</h4>
       <p className="font-mono">{hourLabel(visit.quietStart)}–{hourLabel(visit.quietEnd)}</p>
       <div className="home-actions">
-        <Button onClick={onMeasure}><Mic />Measure &amp; report</Button>
+        <Link to="/measure" className="soft-link"><Mic size={15} />Measure &amp; report</Link>
         <Button variant="outline" onClick={() => onEvidence(place.id)}><Scale />Live nearby? See this street's evidence for the council</Button>
       </div>
     </article>

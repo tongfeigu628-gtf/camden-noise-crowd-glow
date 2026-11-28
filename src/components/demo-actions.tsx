@@ -9,7 +9,7 @@ import { resetLiveReports } from '@/lib/live.functions';
 export default function DemoActions() {
  const [sharing,setSharing]=useState(false); const [url,setUrl]=useState(''); const [admin,setAdmin]=useState(false); const [reset,setReset]=useState(false); const [passcode,setPasscode]=useState(''); const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');
  const clear=useServerFn(resetLiveReports);const queryClient=useQueryClient();
- useEffect(()=>{const current=new URL(window.location.href);setAdmin(current.searchParams.get('admin')==='1');setUrl(window.location.origin+'/');},[]);
+ useEffect(()=>{const current=new URL(window.location.href);setAdmin(current.searchParams.get('admin')==='1');setUrl(window.location.origin+'/measure');},[]);
  async function clearReports() {setBusy(true);setMessage('');try {await clear({data:{passcode}});setPasscode('');await queryClient.invalidateQueries({queryKey:['live-reports']});setMessage('Live reports cleared for everyone.');} catch(error) {setMessage(error instanceof Error ? error.message : 'Unable to clear reports.');} finally {setBusy(false);}}
  return <>
   <div className="demo-actions"><Button variant="ghost" size="sm" onClick={()=>setSharing(true)}><Share2 />Share</Button>{admin&&<Button variant="ghost" size="sm" onClick={()=>{setReset(true);setMessage('');}}><Trash2 />Clear live reports</Button>}</div>

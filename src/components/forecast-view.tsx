@@ -26,7 +26,7 @@ export default function ForecastView({ locations, threshold, selected, onSelect,
         <span className="forecast-card-figures"><DualFigures compact measured={p.noise} items={feedback} location={p.id} /></span>
       </button>; })}
     </div>
-    <Detail place={place} threshold={threshold} now={now} />
+    <Detail key={place.id} place={place} threshold={threshold} now={now} />
   </section>;
 }
 

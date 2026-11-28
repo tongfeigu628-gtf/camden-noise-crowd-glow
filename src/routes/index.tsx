@@ -1,6 +1,6 @@
 import { ClientOnly, createFileRoute } from "@tanstack/react-router";
 import { useRef, useState } from "react";
-import { AudioLines, Info, Users } from "lucide-react";
+import { Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import CamdenMap from "@/components/camden-map";
 import { crowdLabel, noiseLabel, type ViewMode } from "@/lib/camden-data";
@@ -16,13 +16,14 @@ import { useComfortLevel } from "@/hooks/use-comfort-level";
 import { calmPlaceCount, isCalmForYou } from "@/lib/comfort";
 import PlaceDetails from "@/components/place-details";
 import ForecastView from "@/components/forecast-view";
-import { CloudSun } from "lucide-react";
-import { useMemo, type ReactNode } from "react";
+import { useMemo } from "react";
+import { useResolvedTheme } from "@/hooks/use-theme";
+import TopNav from "@/components/top-nav";
 import HomeForecast from "@/components/home-forecast";
-import { Home as HomeIcon } from "lucide-react";
 import { allFeedback, hiddenNoisePlaces } from "@/lib/resident-feedback";
 import { DualFigures } from "@/components/resident-feedback";
 
+type MainView = "noise" | "crowds" | "council" | "forecast";
 export const Route = createFileRoute("/")({
   loader: ({ context }) => context.queryClient.ensureQueryData(liveQuery),
   head: () => ({ meta: [
@@ -33,17 +34,22 @@ export const Route = createFileRoute("/")({
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary_large_image" },
   ] }),
+  validateSearch: (search: Record<string, unknown>): { view?: MainView } => {
+    const v = search["view"];
+    return v === "noise" || v === "crowds" || v === "council" || v === "forecast" ? { view: v } : {};
+  },
   component: Index,
 });
 
 function Index() {
-  const [mode, setMode] = useState<ViewMode>("noise");
+  const { view } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const theme = useResolvedTheme();
+  const home = !view; const council = view === "council"; const forecast = view === "forecast";
+  const mode: ViewMode = view === "crowds" ? "crowds" : "noise";
   const [selected, setSelected] = useState("ballroom");
   const [flyTo, setFlyTo] = useState<string | null>(null);
-  const [council, setCouncil] = useState(false);
-  const [forecast, setForecast] = useState(false);
   const [detailPlace, setDetailPlace] = useState<string | null>(null);
-  const [home, setHome] = useState(true);
   const [evidenceStreet, setEvidenceStreet] = useState<string | undefined>(undefined);
   const { data, status, pulse } = useLiveReports();
   const { threshold, setThreshold } = useComfortLevel();
@@ -54,28 +60,19 @@ function Index() {
   const feedback = useMemo(() => allFeedback(data, fetchedAt), [data, fetchedAt]);
   const hidden = useMemo(() => hiddenNoisePlaces(reportLocations, data, fetchedAt), [data, fetchedAt]);
   const count = data.summary.reduce((sum, row) => sum + Number(row.report_count), 0);
-  const openView = (next: "noise" | "crowds" | "council" | "forecast") => { setHome(false); setCouncil(next === "council"); setForecast(next === "forecast"); if (next === "noise" || next === "crowds") setMode(next); };
-  const current = home ? "home" : council ? "council" : forecast ? "forecast" : mode;
-  const tab = (id: string, label: ReactNode, go: () => void) => <Button key={id} variant={current === id ? "default" : "ghost"} aria-pressed={current === id} className="view-button" onClick={go}>{label}</Button>;
-  const topNav = <nav className="top-nav" aria-label="Views">
-    {tab("home", <><HomeIcon />Home</>, () => setHome(true))}
-    {tab("noise", <><AudioLines />Noise</>, () => openView("noise"))}
-    {tab("crowds", <><Users />Crowds</>, () => openView("crowds"))}
-    {tab("council", <>For the council</>, () => openView("council"))}
-    {tab("forecast", <><CloudSun />All places</>, () => openView("forecast"))}
-  </nav>;
+  const openView = (next: MainView) => { void navigate({ to: "/", search: { view: next } }); };
+  const topNav = <TopNav current={view ?? "home"} />;
   const details = detailPlace && <PlaceDetails key={detailPlace} place={reportLocations.find(place => place.id === detailPlace) ?? venue} threshold={threshold} measured={ranked.find(p => p.id === detailPlace)?.noise ?? (reportLocations.find(p => p.id === detailPlace)?.noise ?? 0)} feedback={feedback} hidden={hidden.has(detailPlace)} now={fetchedAt} onClose={() => setDetailPlace(null)} />;
-  if (home) return <>{topNav}<main className="home-page">
+  if (home) return <>{topNav}<main className="home-page view-fade">
     <header className="home-header">
       <div className="eyebrow"><span className="eyebrow-dot" />CAMDEN NOISE · {status.toUpperCase()}</div>
       <DemoActions />
     </header>
     
     <div className="home-grid">
-      <ClientOnly fallback={<section className="home-forecast" aria-busy="true" />}><HomeForecast locations={livePlaces(data, "noise")} threshold={threshold} onMeasure={() => measurement.current?.startMeasurement()} onEvidence={id => { setEvidenceStreet(id); openView("council"); }} onOpenPlace={setDetailPlace} /></ClientOnly>
+      <ClientOnly fallback={<section className="home-forecast" aria-busy="true" />}><HomeForecast locations={livePlaces(data, "noise")} threshold={threshold} onEvidence={id => { setEvidenceStreet(id); openView("council"); }} onOpenPlace={setDetailPlace} /></ClientOnly>
       <aside className="home-side">
-        <MeasurementPanel ref={measurement} buttonLabel="Measure & report" onComfortLimit={setThreshold} onReported={id => setSelected(id)} />
-        <ComfortControl threshold={threshold} count={calmCount} onChange={setThreshold} onMeasure={() => measurement.current?.startComfortMeasurement()} />
+        <ComfortControl threshold={threshold} count={calmCount} onChange={setThreshold} onMeasure={() => void navigate({ to: "/measure" })} />
         <div className="live-counter" role="status">Live reports: <strong>{count}</strong> in the last 10 minutes</div>
       </aside>
     </div>
@@ -86,7 +83,7 @@ function Index() {
     setDetailPlace(id);
     document.getElementById(`row-${id}`)?.scrollIntoView({ block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
   }
-  return <>{topNav}<main className={`camden-app live-app${council ? " council-active" : ""}${forecast ? " forecast-active" : ""}`}>
+  return <>{topNav}<main key={view} className={`view-fade camden-app live-app${council ? " council-active" : ""}${forecast ? " forecast-active" : ""}`}>
     <aside className="sidebar" aria-label="Ranked Camden locations">
       <header className="sidebar-header">
         <div className="eyebrow"><span className="eyebrow-dot" />CAMDEN · {status.toUpperCase()}</div>
@@ -108,7 +105,7 @@ function Index() {
       </div>
       <footer className="sidebar-footer"><Info size={12} /><span>{mode === "noise" ? <>Live 10-minute averages; sample data elsewhere. Phone readings are approximate and miss most low-frequency sound.</> : "Crowding values are sample data."}<br /><a href="https://maps.google.com/help/terms_maps/" target="_blank" rel="noreferrer">Google Maps terms</a> · <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">Google privacy</a></span></footer>
     </aside>
-    <CamdenMap mode={mode} selected={selected} onSelect={selectFromMap} flyTo={flyTo} locations={ranked} pulse={pulse} comfortThreshold={threshold} hidden={[...hidden]} />
+    <CamdenMap key={theme} mode={mode} selected={selected} onSelect={selectFromMap} flyTo={flyTo} locations={ranked} pulse={pulse} comfortThreshold={threshold} hidden={[...hidden]} />
     {council && <CouncilView live={data.summary} hidden={hidden} feedback={feedback} initialStreet={evidenceStreet} />}
     {forecast && <ClientOnly fallback={<section className="forecast-view" aria-busy="true" />}><ForecastView locations={livePlaces(data, "noise")} threshold={threshold} selected={selected} onSelect={setSelected} feedback={feedback} /></ClientOnly>}
     {details}
