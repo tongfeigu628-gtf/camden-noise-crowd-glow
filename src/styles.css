@@ -808,3 +808,13 @@ button.noise-marker:hover, .noise-marker[data-selected="true"] { transform: tran
 /* Markers: small solid dot, no ring; the halo is a geographic google.maps.Circle. */
 .noise-marker { border: 0; box-shadow: 0 1px 3px rgb(0 0 0 / .35); }
 .noise-marker::before { content: none; animation: none; }
+
+/* Soft glow halos sized in metres by the map overlay (--glow px); dot stays a 10 px solid point. */
+.noise-marker { width: 10px; height: 10px; border: 0; box-shadow: none; }
+.noise-glow { --glow: 120px; --glow-alpha: 1; position: absolute; width: var(--glow); height: var(--glow); border-radius: 50%; pointer-events: none; transform: translate(-50%,-50%); opacity: var(--glow-alpha);
+  background: radial-gradient(circle closest-side, color-mix(in oklab, var(--scale) 45%, transparent) 0%, color-mix(in oklab, var(--scale) 20%, transparent) 50%, transparent 100%);
+  mix-blend-mode: multiply; animation: glow-breathe var(--halo-speed, 3s) ease-in-out infinite; will-change: transform; }
+html[data-theme="night"] .noise-glow, :root:not([data-theme]) .noise-glow { mix-blend-mode: screen; }
+.noise-glow { --halo-speed: 4s; } .noise-glow[data-tone="amber"] { --halo-speed: 3s; } .noise-glow[data-tone="orange"] { --halo-speed: 2.2s; } .noise-glow[data-tone="red"] { --halo-speed: 1.5s; } .noise-glow[data-tone="hidden"] { --halo-speed: 3.4s; }
+@keyframes glow-breathe { 0%,100% { transform: translate(-50%,-50%) scale(.92); } 50% { transform: translate(-50%,-50%) scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .noise-glow { animation: none; } }

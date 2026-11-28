@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Place } from '@/lib/camden-data';
 import { loadGoogleMaps, googleTokenColor } from '@/lib/google-map-loader';
-import { haloRadius, markerSize, noiseTone, toneVar } from '@/lib/noise-scale';
+import { glowPixels, haloRadius, markerSize, noiseTone } from '@/lib/noise-scale';
 import type { LatLng } from '@/lib/nearby';
 
 /** Precipitation-map style card: nearby places shown as clean markers coloured by the shared scale. */
@@ -25,18 +25,18 @@ export default function NearbyNoiseMap({ places, center, showUser, user, thresho
     const m = map.current; if (!ready || !m) return;
     const shapes: { setMap: (m: null) => void }[] = [];
     class Dot extends google.maps.OverlayView {
-      p: Place; el: HTMLDivElement;
-      constructor(p: Place, el: HTMLDivElement) { super(); this.p = p; this.el = el; }
-      override onAdd() { this.getPanes()?.overlayLayer.append(this.el); }
-      override draw() { const pt = this.getProjection()?.fromLatLngToDivPixel(new google.maps.LatLng(this.p.coordinates[1], this.p.coordinates[0])); if (!pt) return; this.el.style.left = `${pt.x}px`; this.el.style.top = `${pt.y}px`; }
-      override onRemove() { this.el.remove(); }
+      p: Place; el: HTMLDivElement; halo: HTMLDivElement;
+      constructor(p: Place, el: HTMLDivElement, halo: HTMLDivElement) { super(); this.p = p; this.el = el; this.halo = halo; }
+      override onAdd() { this.getPanes()?.overlayLayer.append(this.halo, this.el); }
+      override draw() { const pt = this.getProjection()?.fromLatLngToDivPixel(new google.maps.LatLng(this.p.coordinates[1], this.p.coordinates[0])); if (!pt) return; for (const n of [this.el, this.halo]) { n.style.left = `${pt.x}px`; n.style.top = `${pt.y}px`; } const g = glowPixels(haloRadius(this.p.noise), this.p.coordinates[1], m?.getZoom() ?? 15); this.halo.style.setProperty('--glow', `${g.size}px`); this.halo.style.setProperty('--glow-alpha', String(g.opacity)); }
+      override onRemove() { this.el.remove(); this.halo.remove(); }
     }
     for (const p of places) {
       const el = document.createElement('div'); el.className = 'noise-marker google-glow'; el.title = `${p.name} · ${Math.round(p.noise)} dB`;
       el.dataset['tone'] = noiseTone(p.noise, threshold, hiddenKey.split(',').includes(p.id)); el.dataset['place'] = p.id;
       el.style.setProperty('--size', `${markerSize(p.noise)}px`);
-      const o = new Dot(p, el); o.setMap(m); shapes.push(o);
-      shapes.push(new google.maps.Circle({ map: m, center: { lat: p.coordinates[1], lng: p.coordinates[0] }, radius: haloRadius(p.noise), fillColor: googleTokenColor(toneVar[el.dataset['tone'] as keyof typeof toneVar]), fillOpacity: 0.22, strokeOpacity: 0, strokeWeight: 0, clickable: false }));
+      const halo = document.createElement('div'); halo.className = 'noise-glow'; halo.dataset['tone'] = el.dataset['tone'];
+      const o = new Dot(p, el, halo); o.setMap(m); shapes.push(o);
     }
     const me = user ?? center;
     return () => shapes.forEach(s => s.setMap(null));

@@ -17,10 +17,22 @@ export function markerSize(db: number): number {
   return Math.round(10 + t * 2);
 }
 
-/** Geographic halo radius in metres: 40 m at 55 dB or quieter, 120 m at 80 dB or louder. */
+/** Geographic glow radius in metres: 50 m at 55 dB or quieter, 140 m at 80 dB or louder. */
 export function haloRadius(db: number): number {
   const t = Math.min(1, Math.max(0, (db - 55) / 25));
-  return Math.round(40 + t * 80);
+  return Math.round(50 + t * 90);
+}
+
+/** Web Mercator ground resolution. */
+export function metresPerPixel(lat: number, zoom: number): number {
+  return (156543.03392 * Math.cos((lat * Math.PI) / 180)) / 2 ** zoom;
+}
+
+/** Glow diameter in px for a radius in metres at this zoom, and an opacity that fades out when zoomed out. */
+export function glowPixels(radiusM: number, lat: number, zoom: number): { size: number; opacity: number } {
+  const size = Math.round((2 * radiusM) / metresPerPixel(lat, zoom));
+  const opacity = zoom <= 13 ? Math.max(0.25, 0.55 - (13 - zoom) * 0.1) : 1;
+  return { size, opacity };
 }
 
 /** Pulse period in ms per tone: calm breathes slowly, loud pulses faster. */
