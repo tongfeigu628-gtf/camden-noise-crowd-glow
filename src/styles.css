@@ -912,7 +912,11 @@ html[data-theme="night"] .noise-glow, :root:not([data-theme]) .noise-glow { mix-
 .join-open { display: grid; justify-items: center; gap: 4px; text-align: center; }
 .join-qr { display: block; padding: 6px; border-radius: 12px; background: white; line-height: 0; }
 .join-open strong { font-size: 13px; margin-top: 4px; }
-.join-link { font-size: 10px; color: var(--muted-foreground); max-width: 150px; word-break: break-all; }
+.join-link { font-size: 11px; color: var(--muted-foreground); max-width: 200px; word-break: break-all; }
 .join-min { position: absolute; top: -8px; right: -8px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 999px; background: var(--card); color: var(--foreground); box-shadow: 0 2px 8px rgb(0 0 0 / .3); }
 .join-mini { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 999px; background: color-mix(in oklab, var(--card) 88%, transparent); backdrop-filter: blur(16px); box-shadow: 0 8px 24px -12px rgb(0 0 0 / .4); }
 .join-share { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); font-weight: 600; box-shadow: 0 10px 24px -12px rgb(0 0 0 / .5); bottom: calc(56px + env(safe-area-inset-bottom)); z-index: 70; }
+
+@media (min-width: 1024px) { body { padding-right: 240px; padding-bottom: 24px; } }
+.join-card.join-open { padding: 14px 16px; }
+.join-open strong { margin: 0 0 6px; }
