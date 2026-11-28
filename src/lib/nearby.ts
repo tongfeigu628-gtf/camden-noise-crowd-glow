@@ -1,5 +1,5 @@
 import type { Place } from './camden-data';
-import { isCalmForYou } from './comfort';
+import { isPlaceCalmForYou, type ResidentSignals } from './comfort';
 
 export type LatLng = { latitude: number; longitude: number };
 /** Used when location is unavailable or the visitor is outside Camden. */
@@ -26,8 +26,8 @@ export function nearestPlace(places: Place[], position: LatLng | null): { place:
   return bestD > MAX_NEARBY_METRES ? { place: fallback, usingFallback: true } : { place: best, usingFallback: false };
 }
 
-export function calmerNearby(places: Place[], from: LatLng, threshold: number, excludeId: string, count = 3) {
-  return places.filter(p => p.id !== excludeId && isCalmForYou(p.noise, threshold))
+export function calmerNearby(places: Place[], from: LatLng, threshold: number, excludeId: string, count = 3, signals: ResidentSignals = {}) {
+  return places.filter(p => p.id !== excludeId && isPlaceCalmForYou(p, threshold, signals))
     .map(p => ({ place: p, minutes: walkingMinutes(distanceMetres(from, placePoint(p))) }))
     .sort((a, b) => a.minutes - b.minutes).slice(0, count);
 }

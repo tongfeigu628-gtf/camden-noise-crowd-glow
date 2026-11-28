@@ -5,7 +5,7 @@ import { Clock, Footprints, LocateFixed, Mic, Navigation, Scale, Sparkles, Timer
 import { Button } from '@/components/ui/button';
 import { Link } from '@tanstack/react-router';
 import type { Place } from '@/lib/camden-data';
-import { isCalmForYou } from '@/lib/comfort';
+import { isCalmForYou, type ResidentSignals } from '@/lib/comfort';
 import { noiseComparison } from '@/lib/comfort-guidance';
 import { noiseTone } from '@/lib/noise-scale';
 import { dayRange, dayTypeFor, hourlyForecast, nextHour, nextHourSentence, type Loudness } from '@/lib/noise-forecast';
@@ -19,8 +19,8 @@ import HowWeJudge from '@/components/how-we-judge';
 const icons: Record<Loudness, typeof Leaf> = { calm: Leaf, moderate: Volume1, loud: Volume2, 'very-loud': VolumeX };
 const levelName: Record<Loudness, string> = { calm: 'Calm', moderate: 'Moderate', loud: 'Loud', 'very-loud': 'Very loud' };
 
-type Props = { locations: Place[]; threshold: number; onEvidence: (id: string) => void; onOpenPlace: (id: string) => void };
-export default function HomeForecast({ locations, threshold, onEvidence, onOpenPlace }: Props) {
+type Props = { locations: Place[]; threshold: number; signals: ResidentSignals; onEvidence: (id: string) => void; onOpenPlace: (id: string) => void };
+export default function HomeForecast({ locations, threshold, signals, onEvidence, onOpenPlace }: Props) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => { const id = window.setInterval(() => setNow(new Date()), 60_000); return () => window.clearInterval(id); }, []);
   const root = useRef<HTMLElement>(null); useReveal(root);
@@ -36,7 +36,7 @@ export default function HomeForecast({ locations, threshold, onEvidence, onOpenP
   const today = { high: Math.max(d.high, current), low: Math.min(d.low, current) };
   const minutes = useMemo(() => nextHour(place, current, now), [place, current, now]);
   const hours = useMemo(() => hourlyForecast(place, now), [place, now]);
-  const calmer = calmerNearby(locations, origin, threshold, place.id);
+  const calmer = calmerNearby(locations, origin, threshold, place.id, 3, signals);
   const visit = visitingTimes(typicalNoiseByHour(place, dayTypeFor(now)));
   const maxMin = Math.max(...minutes.map(m => m.db), threshold) + 2;
   const locationNote = location.tracking && !location.position ? 'Finding your location…' : usingFallback ? (position ? "You're outside Camden. Showing Camden Town." : location.message && location.message !== 'Finding your location…' ? `${location.message} Showing Camden Town.` : 'Showing Camden Town.') : 'Nearest place to you. Your location stays on this device.';
@@ -72,6 +72,7 @@ export default function HomeForecast({ locations, threshold, onEvidence, onOpenP
     <article className="reveal forecast-panel what-you-can-do">
       <h3><Sparkles size={13} />What you can do</h3>
       <h4>Calmer than {threshold} dB nearby right now</h4>
+      <p className="recommend-basis">Based on measurements and residents' experience.</p>
       {calmer.length ? <ul className="calmer-list">{calmer.map(c => <li key={c.place.id}><button type="button" onClick={() => onOpenPlace(c.place.id)}><span className="min-w-0 truncate">{c.place.name}</span><span className="font-mono">{Math.round(c.place.noise)} dB</span><span className="walk"><Footprints size={12} />{c.minutes} min walk</span></button></li>)}</ul> : <p className="privacy-note">No places are under your comfort level right now.</p>}
       <h4>Calmest time to visit here</h4>
       <p className="font-mono">{hourLabel(visit.quietStart)}–{hourLabel(visit.quietEnd)}</p>

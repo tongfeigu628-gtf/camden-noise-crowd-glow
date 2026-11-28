@@ -46,6 +46,9 @@ export function residentSummary(items: FeedbackItem[], location: string) {
   const commonTag = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '';
   return { average: Math.round(rows.reduce((s, r) => s + r.annoyance, 0) / rows.length * 10) / 10, people: rows.length, commonTag };
 }
+export function residentSignals(places: Place[], items: FeedbackItem[], hidden: Set<string>) {
+  return Object.fromEntries(places.map(p => [p.id, { hidden: hidden.has(p.id), annoyance: residentSummary(items, p.id)?.average ?? null }]));
+}
 /** Hidden noise: measured 28-day average under 70 dB AND at least 3 different devices rating 8+. */
 export function isHiddenNoise(measuredDb: number, highRatingDevices: number) { return measuredDb < 70 && highRatingDevices >= 3; }
 export function hiddenNoisePlaces(places: Place[], data: LiveData, now: number): Set<string> {

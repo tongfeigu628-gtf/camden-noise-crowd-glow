@@ -4,13 +4,13 @@ import { Button } from '@/components/ui/button';
 import { intensity, type Place, type ViewMode } from '@/lib/camden-data';
 import { loadGoogleMaps, googleTokenColor } from '@/lib/google-map-loader';
 import { useLiveLocation } from '@/hooks/use-live-location';
-import { isCalmForYou } from '@/lib/comfort';
+import { isPlaceCalmForYou, HIDDEN_NOISE_WARNING, type ResidentSignals } from '@/lib/comfort';
 import { legendItems, markerSize, noiseTone } from '@/lib/noise-scale';
 import { clockLabel, noiseAtHour, timelapseHourAt, TIMELAPSE_MS } from '@/lib/day-timelapse';
 
-type Props={mode:ViewMode;selected:string;onSelect:(id:string)=>void;flyTo:string|null;locations:Place[];pulse:{location:string;token:number}|null;comfortThreshold:number;hidden?:string[]};
+type Props={mode:ViewMode;selected:string;onSelect:(id:string)=>void;flyTo:string|null;locations:Place[];pulse:{location:string;token:number}|null;comfortThreshold:number;hidden?:string[];signals?:ResidentSignals};
 type Glow={place:Place;element:HTMLButtonElement;overlay:google.maps.OverlayView};
-export default function CamdenMap({mode,selected,onSelect,flyTo,locations,pulse,comfortThreshold,hidden=[]}:Props) {
+export default function CamdenMap({mode,selected,onSelect,flyTo,locations,pulse,comfortThreshold,hidden=[],signals={}}:Props) {
  const hiddenKey=hidden.join(',');
  const container=useRef<HTMLDivElement>(null);const map=useRef<google.maps.Map|null>(null);const sdk=useRef<typeof google.maps|null>(null);const glows=useRef<Glow[]>([]);const select=useRef(onSelect);select.current=onSelect;
  const [ready,setReady]=useState(false);const [legendOpen,setLegendOpen]=useState(true);const [tipOpen,setTipOpen]=useState(false);
@@ -63,18 +63,18 @@ export default function CamdenMap({mode,selected,onSelect,flyTo,locations,pulse,
    override onRemove(){this.element.remove();this.label?.remove();}
   }
   glows.current=locations.map(place=>{
-   const isHidden=mode==='noise'&&hiddenKey.split(',').includes(place.id);const tone=noiseTone(place.noise,comfortThreshold,isHidden);
+   const isHidden=mode==='noise'&&hiddenKey.split(',').includes(place.id);const calmOk=isPlaceCalmForYou(place,comfortThreshold,signals);const tone=noiseTone(place.noise,calmOk?comfortThreshold:0,isHidden);
    const element=document.createElement('button');element.className='noise-marker google-glow';element.setAttribute('aria-label',`Select ${place.name}${isHidden?' (hidden noise)':''}`);element.setAttribute('aria-pressed',String(place.id===selected));element.dataset['place']=place.id;element.dataset['intensity']=intensity(place,mode);element.dataset['selected']=String(place.id===selected);element.dataset['tone']=tone;element.addEventListener('click',()=>select.current(place.id));maps.OverlayView.preventMapHitsAndGesturesFrom(element);
-   element.dataset['comfort']=isCalmForYou(place.noise,comfortThreshold)?'calm':'outside';
+   element.dataset['comfort']=calmOk?'calm':'outside';
    if(isHidden)element.dataset['hidden']='true';
    element.style.setProperty('--size',`${markerSize(mode==='noise'?place.noise:45+place.crowds*0.4)}px`);
    let label:HTMLDivElement|null=null;
-   if(place.id===selected){label=document.createElement('div');label.className='place-label google-place-label';label.setAttribute('role','tooltip');label.dataset['comfort']=element.dataset['comfort'];const name=document.createElement('strong');name.textContent=place.name;const value=document.createElement('span');value.textContent=mode==='noise'?`${place.noise} dB`:`${place.crowds}% busy`;label.append(name,value);if(isCalmForYou(place.noise,comfortThreshold)){const tag=document.createElement('span');tag.className='calm-tag';tag.textContent='Calm for you';label.append(tag);}}
+   if(place.id===selected){label=document.createElement('div');label.className='place-label google-place-label';label.setAttribute('role','tooltip');label.dataset['comfort']=element.dataset['comfort'];const name=document.createElement('strong');name.textContent=place.name;const value=document.createElement('span');value.textContent=mode==='noise'?`${place.noise} dB`:`${place.crowds}% busy`;label.append(name,value);if(isHidden||signals[place.id]?.hidden){const warn=document.createElement('span');warn.className='hidden-warning';warn.textContent=HIDDEN_NOISE_WARNING;label.append(warn);}else if(calmOk){const tag=document.createElement('span');tag.className='calm-tag';tag.textContent='Calm for you';label.append(tag);}}
    const overlay=new PlaceGlow(place,element,label);overlay.setMap(instance);return {place,element,overlay};
   });
   return()=>{glows.current.forEach(glow=>glow.overlay.setMap(null));glows.current=[];};
- },[ready,locations,mode,selected,comfortThreshold,hiddenKey]);
- useEffect(()=>{glows.current.forEach(({place,element})=>{const isHidden=element.dataset['hidden']==='true';const db=lapseHour===null?place.noise:noiseAtHour(place,lapseHour);element.dataset['tone']=noiseTone(db,comfortThreshold,isHidden&&lapseHour===null);element.style.setProperty('--size',`${markerSize(mode==='noise'||lapseHour!==null?db:45+place.crowds*0.4)}px`);});},[lapseHour,ready,locations,mode,selected,comfortThreshold,hiddenKey]);
+ },[ready,locations,mode,selected,comfortThreshold,hiddenKey,signals]);
+ useEffect(()=>{glows.current.forEach(({place,element})=>{const isHidden=element.dataset['hidden']==='true';const db=lapseHour===null?place.noise:noiseAtHour(place,lapseHour);element.dataset['tone']=noiseTone(db,lapseHour!==null||isPlaceCalmForYou(place,comfortThreshold,signals)?comfortThreshold:0,isHidden&&lapseHour===null);element.style.setProperty('--size',`${markerSize(mode==='noise'||lapseHour!==null?db:45+place.crowds*0.4)}px`);});},[lapseHour,ready,locations,mode,selected,comfortThreshold,hiddenKey,signals]);
  useEffect(()=>{const place=locations.find(item=>item.id===flyTo);if(!ready||!place)return;map.current?.panTo({lat:place.coordinates[1],lng:place.coordinates[0]});map.current?.setZoom(16);},[flyTo,ready]);
  useEffect(()=>{if(!pulse)return;const glow=glows.current.find(item=>item.place.id===pulse.location);if(!glow)return;glow.element.classList.remove('report-pulse');void glow.element.offsetWidth;glow.element.classList.add('report-pulse');const timer=setTimeout(()=>glow.element.classList.remove('report-pulse'),2400);return()=>clearTimeout(timer);},[pulse,locations]);
  return <section className="map-region" aria-label="Camden noise and crowding map"><div ref={container} className="map-canvas" />

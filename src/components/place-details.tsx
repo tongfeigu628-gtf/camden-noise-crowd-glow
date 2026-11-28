@@ -1,3 +1,4 @@
+import { HIDDEN_NOISE_WARNING } from '@/lib/comfort';
 import { useState } from 'react';
 import { Clock3, Leaf, Volume2 } from 'lucide-react';
 import { Bar, BarChart, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -26,7 +27,7 @@ export default function PlaceDetails({ place, threshold, onClose, measured, feed
         <div><span>📟 Measured</span><strong>{Math.round(measured)} dB</strong><small className="privacy-note">Phone readings, approximate</small></div>
         <div><span>👥 Residents</span><strong>{residents ? `${residents.average.toFixed(1)}/10` : '—'}</strong><small className="privacy-note">{residents ? `annoyance · ${residents.people} ${residents.people === 1 ? 'person' : 'people'} · most common: ${residents.commonTag}` : 'No feedback yet'}</small></div>
       </div>
-      {hidden && <p className="hidden-tag">Hidden noise: not loud on the meter, but residents are suffering</p>}
+      {hidden && <p className="hidden-warning"><strong>Hidden noise</strong> {HIDDEN_NOISE_WARNING}</p>}
       <p className="privacy-note">Phone readings are approximate and miss most low-frequency sound.</p>
       <FeedbackList items={feedback} location={place.id} now={now} />
       <div className="place-day-selector" role="group" aria-label="Type of day">{(['weekday','weekend'] as const).map(value => <Button key={value} variant={day === value ? 'default' : 'ghost'} aria-pressed={day === value} onClick={() => setDay(value)}>{value === 'weekday' ? 'Weekday' : 'Weekend'}</Button>)}</div>

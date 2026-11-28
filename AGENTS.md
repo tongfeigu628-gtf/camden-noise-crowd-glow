@@ -50,3 +50,4 @@ use the editor.
 - Feedback comments publish only via the `submitReportWithComment` server function after AI moderation (anon RLS requires comment IS NULL); "I hear this too" taps live in `feedback_echoes` (one per device per item, counts only via SECURITY DEFINER function) and add support figures in council evidence.
 - Map markers, legend and Home tint all use `noiseTone`/`markerSize` from `src/lib/noise-scale.ts` (`--scale-*` tokens): one colour scale everywhere keeps the legend truthful.
 - "Play the day" frames come from `src/lib/day-timelapse.ts` (typical Saturday profiles) and restyle existing map markers in place rather than recreating overlays, so colour/size transitions stay smooth; every animation is CSS or rAF and disabled under prefers-reduced-motion.
+- "Calm for you" is decided only by `isPlaceCalmForYou` in `src/lib/comfort.ts` (quiet meter + not Hidden noise + annoyance < 6/10 or none), fed by `residentSignals`; never recommend from dB alone.

@@ -743,3 +743,7 @@ button.noise-marker:hover, .noise-marker[data-selected="true"] { transform: tran
   .reveal, .reveal .hour-cell { opacity: 1; transform: none; transition: none; animation: none !important; }
   .noise-marker { transition: none; }
 }
+.hidden-warning { display: block; margin-top: 6px; padding: 6px 9px; border-radius: 10px; font-size: 11px; line-height: 1.45; color: var(--scale-hidden); background: color-mix(in oklab, var(--scale-hidden) 12%, transparent); white-space: normal; text-align: left; }
+.hidden-warning strong { font-weight: 600; margin-right: 4px; }
+.place-label .hidden-warning { color: var(--scale-hidden); font-family: var(--font-sans); }
+.recommend-basis { margin: -4px 0 10px; font-size: 11px; color: var(--muted-foreground); }

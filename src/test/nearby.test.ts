@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { places } from '@/lib/camden-data';
-import { calmPlaceCount } from '@/lib/comfort';
+import { calmPlaceCount, isPlaceCalmForYou } from '@/lib/comfort';
 import { CAMDEN_TOWN, calmerNearby, nearestPlace, walkingMinutes } from '@/lib/nearby';
 
 describe('Home: nearest place and calmer alternatives', () => {
@@ -23,4 +23,22 @@ describe('Home: nearest place and calmer alternatives', () => {
   });
   it('shows at least 3 calm places for "Very sensitive" (55 dB)', () => { expect(calmPlaceCount(places, 55)).toBeGreaterThanOrEqual(3); });
   it('estimates walking minutes at 80 m/min with 30% route detour', () => { expect(walkingMinutes(800)).toBe(13); expect(walkingMinutes(10)).toBe(1); });
+});
+
+describe('Calm recommendations respect residents', () => {
+  const quiet = places.filter(p => p.noise < 55);
+  const target = quiet[0]!;
+  it('never counts a Hidden noise place as calm', () => {
+    expect(isPlaceCalmForYou(target, 85, { [target.id]: { hidden: true, annoyance: 2 } })).toBe(false);
+  });
+  it('needs resident annoyance under 6/10, or no feedback', () => {
+    expect(isPlaceCalmForYou(target, 85, { [target.id]: { hidden: false, annoyance: 6 } })).toBe(false);
+    expect(isPlaceCalmForYou(target, 85, { [target.id]: { hidden: false, annoyance: 5.9 } })).toBe(true);
+    expect(isPlaceCalmForYou(target, 85, {})).toBe(true);
+  });
+  it('drops Hidden noise places from nearby recommendations and the calm count', () => {
+    const signals = { [target.id]: { hidden: true, annoyance: 8 } };
+    expect(calmerNearby(places, CAMDEN_TOWN, 85, 'none', 50, signals).some(c => c.place.id === target.id)).toBe(false);
+    expect(calmPlaceCount(places, 85, signals)).toBe(calmPlaceCount(places, 85) - 1);
+  });
 });
