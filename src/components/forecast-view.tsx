@@ -22,7 +22,7 @@ export default function ForecastView({ locations, threshold, selected, onSelect,
       {locations.map(p => { const d = dayRange(p, now); const r = { high: Math.max(d.high, p.noise), low: Math.min(d.low, p.noise) }; return <button key={p.id} type="button" className="forecast-card" data-tone={card(p.noise)} aria-pressed={p.id === place.id} onClick={() => onSelect(p.id)}>
         <span className="min-w-0"><span className="forecast-card-name">{p.name}</span><span className="forecast-card-status">{placeStatus(p, p.noise, now, threshold)}</span></span>
         <span className="forecast-card-db">{Math.round(p.noise)}<small>dB</small></span>
-        <span className="forecast-card-range">L:{Math.round(r.high)} · Q:{Math.round(r.low)}</span>
+        <span className="forecast-card-range">Loudest {Math.round(r.high)} dB · Quietest {Math.round(r.low)} dB</span>
         <span className="forecast-card-figures"><DualFigures compact measured={p.noise} items={feedback} location={p.id} /></span>
       </button>; })}
     </div>

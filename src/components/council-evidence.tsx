@@ -4,9 +4,9 @@ import { Button } from '@/components/ui/button';
 import { evidenceSummary, evidenceText, type CouncilRow } from '@/lib/council-evidence';
 import type { LiveSummary } from '@/lib/live-data';
 
-export default function CouncilEvidence({ rows, live }: { rows: CouncilRow[]; live: LiveSummary[] }) {
-  const [open, setOpen] = useState(false);
-  const [street, setStreet] = useState(rows[0]?.place.id ?? '');
+export default function CouncilEvidence({ rows, live, initialStreet }: { rows: CouncilRow[]; live: LiveSummary[]; initialStreet?: string | undefined }) {
+  const [open, setOpen] = useState(Boolean(initialStreet));
+  const [street, setStreet] = useState(initialStreet ?? rows[0]?.place.id ?? '');
   const [generated, setGenerated] = useState<string | null>(null);
   const [copiedText, setCopiedText] = useState('');
   const [fallback, setFallback] = useState(false);

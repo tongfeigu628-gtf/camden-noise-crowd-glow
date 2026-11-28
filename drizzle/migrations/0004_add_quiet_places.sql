@@ -1,0 +1,4 @@
+ALTER TABLE public.noise_reports DROP CONSTRAINT noise_reports_location_check;
+ALTER TABLE public.noise_reports ADD CONSTRAINT noise_reports_location_check CHECK (location = ANY (ARRAY['venue','ballroom','lock','high-street','stables','buck','inverness','chalk','camden-road','kentish','mornington','parkway','canal','arlington','jamestown','gloucester-gate','library','st-martins','primrose','quiet-towpath']));
+ALTER TABLE public.resident_feedback DROP CONSTRAINT resident_feedback_location_check;
+ALTER TABLE public.resident_feedback ADD CONSTRAINT resident_feedback_location_check CHECK (location = ANY (ARRAY['venue','ballroom','lock','high-street','stables','buck','inverness','chalk','camden-road','kentish','mornington','parkway','canal','arlington','jamestown','gloucester-gate','library','st-martins','primrose','quiet-towpath']));

@@ -9,12 +9,13 @@ const canal = [42,40,39,39,36,37,40,43,46,49,51,53,54,55,54,53,52,50,47,45,44,43
 const traffic = [56,52,49,47,46,48,57,67,72,68,66,67,68,69,68,69,73,75,72,67,63,60,58,57];
 const street = [52,50,48,46,45,47,51,55,59,64,68,72,75,77,79,80,79,77,75,72,69,65,60,55];
 const markets = new Set(['lock','stables','buck']);
+const quietPlaces = new Set(['quiet-towpath','primrose','st-martins','gloucester-gate','library']);
 const nightPlaces = new Set(['ballroom','inverness','chalk','parkway','venue']);
 
 export function typicalNoiseByHour(place: Place, day: DayType): HourlyNoise[] {
-  const kind = place.id === 'canal' ? 'canal' : markets.has(place.id) ? 'market' : nightPlaces.has(place.id) ? 'nightlife' : place.id === 'high-street' ? 'street' : 'traffic';
+  const kind = place.id === 'canal' || quietPlaces.has(place.id) ? 'canal' : markets.has(place.id) ? 'market' : nightPlaces.has(place.id) ? 'nightlife' : place.id === 'high-street' ? 'street' : 'traffic';
   const base = kind === 'canal' ? canal : kind === 'market' ? market : kind === 'nightlife' ? nightlife : kind === 'street' ? street : traffic;
-  const offset = kind === 'canal' ? 0 : kind === 'market' ? place.noise - 80 : kind === 'nightlife' ? place.noise - 82 : kind === 'street' ? place.noise - 76.9 : place.noise - 72.6;
+  const offset = quietPlaces.has(place.id) ? place.noise - 53 : kind === 'canal' ? 0 : kind === 'market' ? place.noise - 80 : kind === 'nightlife' ? place.noise - 82 : kind === 'street' ? place.noise - 76.9 : place.noise - 72.6;
   return base.map((db, hour) => {
     const night = hour >= 22 || hour <= 2;
     const busyDay = hour >= 11 && hour <= 18;

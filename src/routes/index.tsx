@@ -17,7 +17,9 @@ import { calmPlaceCount, isCalmForYou } from "@/lib/comfort";
 import PlaceDetails from "@/components/place-details";
 import ForecastView from "@/components/forecast-view";
 import { CloudSun } from "lucide-react";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
+import HomeForecast from "@/components/home-forecast";
+import { Home as HomeIcon } from "lucide-react";
 import { allFeedback, hiddenNoisePlaces } from "@/lib/resident-feedback";
 import { DualFigures } from "@/components/resident-feedback";
 
@@ -41,6 +43,9 @@ function Index() {
   const [council, setCouncil] = useState(false);
   const [forecast, setForecast] = useState(false);
   const [detailPlace, setDetailPlace] = useState<string | null>(null);
+  const [home, setHome] = useState(true);
+  const [evidenceStreet, setEvidenceStreet] = useState<string | undefined>(undefined);
+  const [pending, setPending] = useState<"measure" | "comfort" | null>(null);
   const { data, status, pulse } = useLiveReports();
   const { threshold, setThreshold } = useComfortLevel();
   const measurement = useRef<MeasurementHandle | null>(null);
@@ -50,6 +55,36 @@ function Index() {
   const feedback = useMemo(() => allFeedback(data, fetchedAt), [data, fetchedAt]);
   const hidden = useMemo(() => hiddenNoisePlaces(reportLocations, data, fetchedAt), [data, fetchedAt]);
   const count = data.summary.reduce((sum, row) => sum + Number(row.report_count), 0);
+  useEffect(() => {
+    if (home || !pending) return;
+    if (pending === "comfort") measurement.current?.startComfortMeasurement();
+    else document.querySelector(".measure-section")?.scrollIntoView({ block: "start" });
+    setPending(null);
+  }, [home, pending]);
+  const openView = (next: "noise" | "crowds" | "council" | "forecast") => { setHome(false); setCouncil(next === "council"); setForecast(next === "forecast"); if (next === "noise" || next === "crowds") setMode(next); };
+  const secondaryTabs = <nav className="home-tabs" aria-label="More views">
+    <Button variant="default" aria-pressed="true" className="view-button"><HomeIcon />Home</Button>
+    <Button variant="ghost" className="view-button" onClick={() => openView("noise")}><AudioLines />Noise</Button>
+    <Button variant="ghost" className="view-button" onClick={() => openView("crowds")}><Users />Crowds</Button>
+    <Button variant="ghost" className="view-button" onClick={() => openView("council")}>For the council</Button>
+    <Button variant="ghost" className="view-button" onClick={() => openView("forecast")}><CloudSun />All places</Button>
+  </nav>;
+  const details = detailPlace && <PlaceDetails key={detailPlace} place={reportLocations.find(place => place.id === detailPlace) ?? venue} threshold={threshold} measured={ranked.find(p => p.id === detailPlace)?.noise ?? (reportLocations.find(p => p.id === detailPlace)?.noise ?? 0)} feedback={feedback} hidden={hidden.has(detailPlace)} now={fetchedAt} onClose={() => setDetailPlace(null)} />;
+  if (home) return <main className="home-page">
+    <header className="home-header">
+      <div className="eyebrow"><span className="eyebrow-dot" />CAMDEN NOISE · {status.toUpperCase()}</div>
+      <DemoActions />
+    </header>
+    {secondaryTabs}
+    <div className="home-grid">
+      <ClientOnly fallback={<section className="home-forecast" aria-busy="true" />}><HomeForecast locations={livePlaces(data, "noise")} threshold={threshold} onMeasure={() => { setPending("measure"); setMode("noise"); setCouncil(false); setForecast(false); setHome(false); }} onEvidence={id => { setEvidenceStreet(id); openView("council"); }} onOpenPlace={setDetailPlace} /></ClientOnly>
+      <aside className="home-side">
+        <ComfortControl threshold={threshold} count={calmCount} onChange={setThreshold} onMeasure={() => { setPending("comfort"); setHome(false); }} />
+        <div className="live-counter" role="status">Live reports: <strong>{count}</strong> in the last 10 minutes</div>
+      </aside>
+    </div>
+    {details}
+  </main>;
   function selectFromMap(id: string) {
     setSelected(id);
     setDetailPlace(id);
@@ -68,10 +103,11 @@ function Index() {
       <div className="live-counter" role="status">Live reports: <strong>{count}</strong> in the last 10 minutes</div>
       <div className="tabs-wrap">
         <div className="view-switch" role="group" aria-label="Map view">
+          <Button className="view-button" variant="ghost" onClick={() => setHome(true)}><HomeIcon />Home</Button>
           <Button className="view-button" variant={!council && !forecast && mode === "noise" ? "default" : "ghost"} aria-pressed={!council && !forecast && mode === "noise"} onClick={() => { setCouncil(false); setForecast(false); setMode("noise"); }}><AudioLines />Noise</Button>
           <Button className="view-button" variant={!council && !forecast && mode === "crowds" ? "default" : "ghost"} aria-pressed={!council && !forecast && mode === "crowds"} onClick={() => { setCouncil(false); setForecast(false); setMode("crowds"); }}><Users />Crowds</Button>
           <Button className="view-button" variant={council ? "default" : "ghost"} aria-pressed={council} onClick={() => { setForecast(false); setCouncil(true); }}>For the council</Button>
-          <Button className="view-button" variant={forecast ? "default" : "ghost"} aria-pressed={forecast} onClick={() => { setCouncil(false); setForecast(true); }}><CloudSun />Forecast</Button>
+          <Button className="view-button" variant={forecast ? "default" : "ghost"} aria-pressed={forecast} onClick={() => { setCouncil(false); setForecast(true); }}><CloudSun />All places</Button>
         </div>
       </div>
       {!council && !forecast && mode === "noise" && <ClientOnly fallback={<div className="noise-timeline timeline-pending" aria-busy="true" />}><NoiseTimeline key={selected} place={reportLocations.find(place => place.id === selected) ?? venue} reports={data.reports ?? []} fetchedAt={data.fetchedAt ?? 0} /></ClientOnly>}
@@ -86,8 +122,8 @@ function Index() {
       <footer className="sidebar-footer"><Info size={12} /><span>{mode === "noise" ? <>Live 10-minute averages; sample data elsewhere. Phone readings are approximate and miss most low-frequency sound.</> : "Crowding values are sample data."}<br /><a href="https://maps.google.com/help/terms_maps/" target="_blank" rel="noreferrer">Google Maps terms</a> · <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">Google privacy</a></span></footer>
     </aside>
     <CamdenMap mode={mode} selected={selected} onSelect={selectFromMap} flyTo={flyTo} locations={ranked} pulse={pulse} comfortThreshold={threshold} hidden={[...hidden]} />
-    {council && <CouncilView live={data.summary} hidden={hidden} feedback={feedback} />}
+    {council && <CouncilView live={data.summary} hidden={hidden} feedback={feedback} initialStreet={evidenceStreet} />}
     {forecast && <ClientOnly fallback={<section className="forecast-view" aria-busy="true" />}><ForecastView locations={livePlaces(data, "noise")} threshold={threshold} selected={selected} onSelect={setSelected} feedback={feedback} /></ClientOnly>}
-    {detailPlace && <PlaceDetails key={detailPlace} place={reportLocations.find(place => place.id === detailPlace) ?? venue} threshold={threshold} measured={ranked.find(p => p.id === detailPlace)?.noise ?? (reportLocations.find(p => p.id === detailPlace)?.noise ?? 0)} feedback={feedback} hidden={hidden.has(detailPlace)} now={fetchedAt} onClose={() => setDetailPlace(null)} />}
+    {details}
   </main>;
 }

@@ -15,7 +15,7 @@ describe('Realistic four-week council history', () => {
   expect(row?.source).toBe(source);
  });
  it('sorts places by loud nights, highest first', () => {
-  expect(rows.map(row => row.place.id)).toEqual(['ballroom','inverness','lock','chalk','high-street','stables','camden-road','kentish','buck','parkway','mornington','jamestown','arlington','canal']);
+  expect(rows.map(row => row.place.id)).toEqual(['ballroom','inverness','lock','chalk','high-street','stables','camden-road','kentish','buck','parkway','mornington','jamestown','arlington','canal','quiet-towpath','primrose','st-martins','gloucester-gate','library']);
  });
  it('recommends source-specific action only at ten or more loud nights', () => {
   expect(councilAction(10,'music')).toBe(actions.music);

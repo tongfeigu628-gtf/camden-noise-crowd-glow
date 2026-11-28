@@ -29,6 +29,13 @@
       "when": 1795876765322,
       "tag": "0003_add_feedback_rater_counts",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795877062107,
+      "tag": "0004_add_quiet_places",
+      "breakpoints": true
     }
   ]
 }
