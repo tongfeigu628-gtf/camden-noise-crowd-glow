@@ -81,7 +81,7 @@ function Index() {
     <div className="home-grid">
       <ClientOnly fallback={<section className="home-forecast" aria-busy="true" />}><HomeForecast area={area} locations={livePlaces(data, "noise")} threshold={threshold} signals={signals} onEvidence={id => { setEvidenceStreet(id); openView("council"); }} onOpenPlace={setDetailPlace} /></ClientOnly>
       <aside className="home-side">
-        <ComfortControl threshold={threshold} count={calmCount} onChange={setThreshold} onMeasure={() => void navigate({ to: "/measure" })} />
+        <ComfortControl threshold={threshold} count={calmCount} places={ranked} signals={signals} feedback={feedback} onChange={setThreshold} onMeasure={() => void navigate({ to: "/measure" })} />
         <div className="live-counter" role="status">Live reports: <strong>{count}</strong> in the last 10 minutes</div>
       </aside>
     </div>
@@ -106,7 +106,7 @@ function Index() {
         {!council && <div className="map-modes" role="group" aria-label="Map layer">{([["noise", "Noise"], ["crowds", "Crowds"], ["forecast", "All places"]] as const).map(([id, label]) => <button key={id} type="button" aria-pressed={view === id} onClick={() => openView(id)}>{label}</button>)}</div>}
         <p className="subtitle">Hotspots of noise and crowding affecting residents.</p>
       </header>
-      <ComfortControl threshold={threshold} count={calmCount} onChange={setThreshold} onMeasure={() => measurement.current?.startComfortMeasurement()} />
+      <ComfortControl threshold={threshold} count={calmCount} places={ranked} signals={signals} feedback={feedback} onChange={setThreshold} onMeasure={() => measurement.current?.startComfortMeasurement()} />
       <MeasurementPanel ref={measurement} onComfortLimit={setThreshold} onReported={id => { setSelected(id); setFlyTo(id); }} />
       <div className="live-counter" role="status">Live reports: <strong>{count}</strong> in the last 10 minutes</div>
       {!council && !forecast && mode === "noise" && <ClientOnly fallback={<div className="noise-timeline timeline-pending" aria-busy="true" />}><NoiseTimeline key={selected} place={reportLocations.find(place => place.id === selected) ?? venue} reports={data.reports ?? []} fetchedAt={data.fetchedAt ?? 0} /></ClientOnly>}

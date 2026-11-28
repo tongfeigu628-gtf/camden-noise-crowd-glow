@@ -849,3 +849,29 @@ html[data-theme="night"] .noise-glow, :root:not([data-theme]) .noise-glow { mix-
 .today-hourly[data-visible="true"] .today-fill { animation: bar-grow 500ms cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 30ms); }
 @keyframes bar-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 @media (prefers-reduced-motion: reduce) { .today-hourly .today-fill { transform: none; animation: none !important; } }
+
+/* Calm places list (mobile-first, 44px+ targets) */
+.calm-list { margin-top: 10px; }
+.calm-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.calm-list-from { font-size: 11px; color: var(--muted-foreground); margin: 0 0 8px; }
+.calm-card { width: 100%; border-radius: 18px; background: color-mix(in oklab, var(--card) 80%, transparent); box-shadow: 0 1px 2px rgb(0 0 0 / .05); overflow: hidden; }
+.calm-card-head { width: 100%; min-height: 64px; display: grid; grid-template-columns: minmax(0,1fr) auto; column-gap: 10px; row-gap: 2px; padding: 12px 40px 12px 14px; position: relative; text-align: left; background: none; border: 0; cursor: pointer; color: inherit; }
+.calm-card-name { font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.calm-card-db { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; font-weight: 500; }
+.calm-card-db i { width: 10px; height: 10px; border-radius: 50%; background: var(--scale); }
+.calm-card-feels, .calm-card-walk { font-size: 12px; color: var(--muted-foreground); min-width: 0; }
+.calm-card-walk { display: inline-flex; align-items: center; gap: 4px; justify-self: end; }
+.calm-card-until { grid-column: 1 / -1; font-size: 12px; color: var(--scale-calm); font-weight: 500; }
+.calm-card-chevron { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); transition: transform 200ms ease; color: var(--muted-foreground); }
+.calm-card[data-open="true"] .calm-card-chevron { transform: translateY(-50%) rotate(180deg); }
+.calm-card-body { padding: 0 14px 14px; display: grid; gap: 10px; animation: fade-up 220ms ease both; }
+.calm-card-body .nearby-map-wrap, .calm-card-body .nearby-map { height: 160px; border-radius: 14px; overflow: hidden; }
+.calm-strip { display: grid; grid-template-columns: repeat(24, 1fr); gap: 2px; height: 14px; }
+.calm-strip span { border-radius: 3px; background: var(--scale); opacity: .85; }
+.calm-strip span[data-now="true"] { outline: 2px solid var(--foreground); outline-offset: 1px; opacity: 1; }
+.calm-strip-axis { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted-foreground); margin-top: -6px; }
+.walk-button { min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 16px; background: var(--scale-calm); color: #fff; font-weight: 600; font-size: 16px; text-decoration: none; }
+.apple-maps-link { min-height: 44px; display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--muted-foreground); }
+.calm-show-all { width: 100%; min-height: 44px; margin-top: 8px; border-radius: 14px; border: 0; background: color-mix(in oklab, var(--foreground) 6%, transparent); color: inherit; font-weight: 500; cursor: pointer; }
+@keyframes fade-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .calm-card-body { animation: none; } .calm-card-chevron { transition: none; } }
