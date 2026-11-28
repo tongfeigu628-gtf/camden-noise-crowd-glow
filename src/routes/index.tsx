@@ -1,10 +1,10 @@
 import { ClientOnly, createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { AudioLines, Info, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import CamdenMap from "@/components/camden-map";
 import { crowdLabel, noiseLabel, type ViewMode } from "@/lib/camden-data";
-import MeasurementPanel from "@/components/measurement-panel";
+import MeasurementPanel, { type MeasurementHandle } from "@/components/measurement-panel";
 import DemoActions from "@/components/demo-actions";
 import CouncilView from "@/components/council-view";
 import { useLiveReports } from "@/hooks/use-live-reports";
@@ -37,6 +37,7 @@ function Index() {
   const [detailPlace, setDetailPlace] = useState<string | null>(null);
   const { data, status, pulse } = useLiveReports();
   const { threshold, setThreshold } = useComfortLevel();
+  const measurement = useRef<MeasurementHandle | null>(null);
   const ranked = livePlaces(data, mode);
   const calmCount = calmPlaceCount(ranked, threshold);
   const count = data.summary.reduce((sum, row) => sum + Number(row.report_count), 0);
@@ -53,8 +54,8 @@ function Index() {
         <h1>Where Camden<br />gets loud</h1>
         <p className="subtitle">Hotspots of noise and crowding affecting residents.</p>
       </header>
-      <ComfortControl threshold={threshold} count={calmCount} onChange={setThreshold} />
-      <MeasurementPanel onReported={id => { setSelected(id); setFlyTo(id); }} />
+      <ComfortControl threshold={threshold} count={calmCount} onChange={setThreshold} onMeasure={() => measurement.current?.startComfortMeasurement()} />
+      <MeasurementPanel ref={measurement} onComfortLimit={setThreshold} onReported={id => { setSelected(id); setFlyTo(id); }} />
       <div className="live-counter" role="status">Live reports: <strong>{count}</strong> in the last 10 minutes</div>
       <div className="tabs-wrap">
         <div className="view-switch" role="group" aria-label="Map view">

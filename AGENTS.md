@@ -30,6 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## App architecture
+- Comfort-guided measurements reuse the microphone panel through a tap-synchronous imperative handle; freeze the reading before asking for a limit, and never submit comfort-only measurements.
 - Guardian certificates are browser-only keepsakes: increment device counts only after confirmed inserts, keep names in transient component state, and pre-generate PNG blobs before save/share clicks to preserve phone user activation.
 - Council evidence summaries reuse council classifications and the shared live query; label simulated history separately from the ten-minute anonymous submission count to avoid presenting samples as measured evidence.
 - Keep typical hourly profiles and visiting-time calculations in a browser-safe module, separate from live readings; map and list selections open the same detail panel using shared comfort classification.

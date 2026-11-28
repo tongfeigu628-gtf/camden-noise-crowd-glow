@@ -321,6 +321,18 @@ select:focus-visible, input:focus-visible { outline: 2px solid var(--primary); o
 .comfort-section h2 svg { color: var(--calm); }
 .comfort-label { margin: 10px 0 4px; font-size: 12px; line-height: 1.6; }
 .comfort-label strong { color: var(--calm); font-family: var(--font-mono); }
+.comfort-presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0 12px; }
+.comfort-presets button { font-size: 10px; min-height: 34px; padding: 0 9px; border-radius: 5px; }
+.comfort-presets button[aria-pressed="true"] { border-color: var(--calm); color: var(--calm); background: color-mix(in oklch, var(--calm) 8%, var(--background)); }
+.comfort-comparison { display: flex; align-items: center; gap: 8px; font-size: 11px; line-height: 1.6; color: var(--muted-foreground); min-height: 36px; }
+.comfort-comparison svg { color: var(--calm); flex-shrink: 0; }
+.comfort-measure-link { padding: 0; font-size: 11px; height: auto; min-height: 36px; white-space: normal; text-align: left; color: var(--calm); }
+.comfort-measure-prompt { border-top: 1px solid var(--border); padding: 16px 0; margin-top: 12px; }
+.comfort-measure-prompt h3 { font-size: 15px; font-weight: 500; line-height: 1.5; }
+.comfort-measure-prompt > p { font-size: 11px; line-height: 1.6; color: var(--muted-foreground); margin: 8px 0 14px; }
+.comfort-measure-prompt > button { width: 100%; white-space: normal; height: auto; min-height: 44px; }
+.comfort-answer-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.comfort-answer-buttons button { flex: 1 1 150px; white-space: normal; height: auto; min-height: 44px; }
 .comfort-slider { min-height: 38px; --primary: var(--calm); --ring: var(--calm); }
 .comfort-limits { display: flex; justify-content: space-between; color: var(--muted-foreground); font: 400 9px var(--font-mono); }
 .comfort-count { min-height: 18px; margin-top: 12px; color: var(--calm); font-size: 11px; line-height: 1.6; }

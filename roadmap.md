@@ -1,4 +1,7 @@
 # Camden Noise Map
+## Plain-language comfort guidance
+- [x] Add sound comparisons and 55/65/75 dB sensitivity presets; 22 comfort rule tests passed.
+- [x] Verify tap-started microphone measurement, frozen reading, saved comfortable limits, too-loud fallback/clamping, phone layout, and no comfort-measurement uploads.
 ## Guardian certificate
 - [x] Add certificates after successful submissions, private names, and device-only milestone progress; nine guardian tests passed.
 - [x] Verify real saved reports, downloaded PNG appearance, desktop link copying, name privacy, persisted counts, mobile layout, and the phone-sharing branch with a mocked native share API.
