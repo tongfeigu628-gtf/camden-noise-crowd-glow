@@ -8,6 +8,13 @@
       "when": 1795872656313,
       "tag": "0000_add_live_demo_reports",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795873176757,
+      "tag": "0001_restrict_public_noise_policies",
+      "breakpoints": true
     }
   ]
 }

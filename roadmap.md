@@ -1,4 +1,10 @@
 # Camden Noise Map
+## Selected security fixes
+- [x] Restrict anonymous report inserts to valid readings and server timestamps.
+- [x] Restrict public reset reads to the single shared state.
+- [x] Verify anonymous reporting and realtime; all six database security tests passed.
+- [ ] Update the two selected finding statuses after draft acceptance — the security tool cannot update project findings from a draft.
+
 - [x] Build dark sidebar and ranked Noise/Crowds views.
 - [x] Add Camden map with heat glows and linked selection.
 - [x] Verify data rules, map interaction, and mobile layout.
