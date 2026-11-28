@@ -9,6 +9,7 @@ import GuardianCertificate from '@/components/guardian-certificate';
 import { recordDeviceReport, type GuardianReceipt } from '@/lib/guardian';
 import { measuredComfortLimit, noiseComparison } from '@/lib/comfort-guidance';
 import { COMFORT_MIN, COMFORT_MAX } from '@/lib/comfort';
+import { deviceId, feedbackTags } from '@/lib/resident-feedback';
 
 export type MeasurementHandle = { startComfortMeasurement: () => void };
 type Props = { onReported: (id:string) => void; onComfortLimit: (db:number) => void; ref?: Ref<MeasurementHandle> };
@@ -20,6 +21,9 @@ export default function MeasurementPanel({onReported, onComfortLimit, ref}: Prop
  const [source,setSource] = useState('talking');
  const [message,setMessage] = useState('');
  const [saving,setSaving] = useState(false);
+ const [annoyance,setAnnoyance] = useState(5);
+ const [tag,setTag] = useState<string>(feedbackTags[0]);
+ const [comment,setComment] = useState('');
  const stream = useRef<MediaStream|null>(null);
  const audio = useRef<AudioContext|null>(null);
  const frame = useRef(0);
@@ -71,13 +75,16 @@ export default function MeasurementPanel({onReported, onComfortLimit, ref}: Prop
   const value=state === 'live' ? currentDb.current : db;
   const reportedLocation = location;
   try {
-   const {data: saved,error}=await supabase.from('noise_reports').insert({location:reportedLocation,db:value,source}).select('created_at').single();
+   const {data: saved,error}=await supabase.from('noise_reports').insert({location:reportedLocation,db:value,source}).select('id,created_at').single();
    if(error) throw error;
+   const feedback = await supabase.from('resident_feedback').insert({report_id:saved.id,location:reportedLocation,annoyance,tag,comment:comment.trim().slice(0,200) || null,device_id:deviceId()});
+   const alreadyCounted = feedback.error?.code === '23505';
+   setComment('');
    deviceCount.current = recordDeviceReport(deviceCount.current);
    stop(); setState('idle');
    setCertificate({db:value,place:reportLocations.find(place=>place.id===reportedLocation)?.name ?? reportedLocation,createdAt:saved.created_at,count:deviceCount.current});
    setShowCertificate(true);
-   onReported(reportedLocation); setMessage(`Reported ${value.toFixed(1)} dB. Thank you!`);
+   onReported(reportedLocation); setMessage(alreadyCounted ? `Reported ${value.toFixed(1)} dB. Your feedback for this place is already counted tonight.` : feedback.error ? `Reported ${value.toFixed(1)} dB, but your feedback was not saved.` : `Reported ${value.toFixed(1)} dB with your feedback. Thank you!`);
    void queryClient.invalidateQueries({queryKey:['live-reports']}).catch(() => {});
   } catch {setMessage('Report not saved. Check your connection and try again.');}
   finally {setSaving(false);reporting.current=false;}
@@ -112,6 +119,14 @@ export default function MeasurementPanel({onReported, onComfortLimit, ref}: Prop
    <label className="field-label" htmlFor="report-location">Location</label><select id="report-location" value={location} onChange={e=>setLocation(e.target.value)}>{reportLocations.map(place=><option value={place.id} key={place.id}>{place.name}</option>)}</select>
    {location==='venue' && <p className="privacy-note">Venue pin temporarily at Camden Town; exact address pending.</p>}
    <label className="field-label" htmlFor="report-source">Noise source</label><select id="report-source" value={source} onChange={e=>setSource(e.target.value)}>{sources.map(item=><option value={item} key={item}>{item[0]?.toUpperCase()}{item.slice(1)}</option>)}</select>
+   <fieldset className="feedback-fields"><legend>Resident feedback</legend>
+   <label className="field-label" htmlFor="annoyance">How much does this noise bother you? <strong className="font-mono">{annoyance}/10</strong></label>
+   <Slider id="annoyance" aria-label="How much does this noise bother you?" min={1} max={10} step={1} value={[annoyance]} onValueChange={v=>setAnnoyance(v[0] ?? 5)} />
+   <div className="feedback-tags" role="group" aria-label="What kind of noise?">{feedbackTags.map(t=><Button key={t} type="button" size="sm" variant={tag===t?'default':'outline'} aria-pressed={tag===t} onClick={()=>setTag(t)}>{t}</Button>)}</div>
+   <label className="field-label" htmlFor="feedback-comment">Short comment (optional)</label>
+   <input id="feedback-comment" className="feedback-comment" maxLength={200} value={comment} onChange={e=>setComment(e.target.value)} placeholder="e.g. Bass through the walls after midnight" />
+   <p className="privacy-note">Counted once per place per night from this device. No name or contact details.</p>
+   </fieldset>
    <Button className="report-button" disabled={saving||state==='starting'} onClick={() => void report()}><Send />{saving ? 'Reporting…' : 'Report'}</Button>
    </>}
    {message && <p className="report-message" role="status">{message}</p>}

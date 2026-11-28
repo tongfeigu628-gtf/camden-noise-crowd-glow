@@ -4,14 +4,17 @@ import { Bar, BarChart, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import type { Place } from '@/lib/camden-data';
+import { residentSummary, type FeedbackItem } from '@/lib/resident-feedback';
+import { FeedbackList } from '@/components/resident-feedback';
 import { hourLabel, hourlyComfortTone, typicalNoiseByHour, visitingTimes, type DayType } from '@/lib/place-history';
 
 const colors = { calm: 'var(--calm)', loud: 'var(--heat-orange)', 'very-loud': 'var(--heat-red)' };
 
-export default function PlaceDetails({ place, threshold, onClose }: { place: Place; threshold: number; onClose: () => void }) {
+export default function PlaceDetails({ place, threshold, onClose, measured, feedback, hidden, now }: { place: Place; threshold: number; onClose: () => void; measured: number; feedback: FeedbackItem[]; hidden: boolean; now: number }) {
   const [day, setDay] = useState<DayType>('weekday');
   const readings = typicalNoiseByHour(place, day);
   const times = visitingTimes(readings);
+  const residents = residentSummary(feedback, place.id);
   return <Sheet open onOpenChange={open => { if (!open) onClose(); }}>
     <SheetContent className="place-details" side="right">
       <SheetHeader>
@@ -19,6 +22,13 @@ export default function PlaceDetails({ place, threshold, onClose }: { place: Pla
         <SheetTitle className="place-details-title">{place.name}</SheetTitle>
         <SheetDescription>{place.type} · London local time</SheetDescription>
       </SheetHeader>
+      <div className="place-figures">
+        <div><span>📟 Measured</span><strong>{Math.round(measured)} dB</strong><small className="privacy-note">Phone readings, approximate</small></div>
+        <div><span>👥 Residents</span><strong>{residents ? `${residents.average.toFixed(1)}/10` : '—'}</strong><small className="privacy-note">{residents ? `annoyance · ${residents.people} ${residents.people === 1 ? 'person' : 'people'} · most common: ${residents.commonTag}` : 'No feedback yet'}</small></div>
+      </div>
+      {hidden && <p className="hidden-tag">Hidden noise: not loud on the meter, but residents are suffering</p>}
+      <p className="privacy-note">Phone readings are approximate and miss most low-frequency sound.</p>
+      <FeedbackList items={feedback} location={place.id} now={now} />
       <div className="place-day-selector" role="group" aria-label="Type of day">{(['weekday','weekend'] as const).map(value => <Button key={value} variant={day === value ? 'default' : 'ghost'} aria-pressed={day === value} onClick={() => setDay(value)}>{value === 'weekday' ? 'Weekday' : 'Weekend'}</Button>)}</div>
       <div className="visit-times" aria-live="polite">
         <div className="quietest-time"><Leaf size={19} /><div><span>Quietest time to visit:</span><strong>{hourLabel(times.quietStart)}–{hourLabel(times.quietEnd)}</strong></div></div>

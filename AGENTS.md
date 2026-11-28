@@ -43,3 +43,4 @@ use the editor.
 - Keep microphone analysis entirely in browser memory, starting AudioContext on the tap and stopping tracks on close, backgrounding, or unmount; only numeric readings are submitted.
 - Live device location uses opt-in browser watchPosition with no persistence or upload; clear the watch on stop, backgrounding, and unmount, and display a separate Google marker and accuracy circle rather than changing the shared venue pin.
 - The Forecast tab derives simulated minute/hour/week forecasts from typical hourly profiles in a browser-safe module, anchored to the current reading, and renders client-only because it depends on the clock.
+- Resident feedback lives in its own table (once per device/place/night via unique index; device ids never readable) and is always shown beside measured dB, never merged; hidden-noise uses server-side distinct high-rater counts plus labelled sample feedback in a browser-safe module.

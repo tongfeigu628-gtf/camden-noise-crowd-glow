@@ -12,6 +12,8 @@ export const places: Place[] = [
   { id: "kentish", name: "Kentish Town Road", type: "Street", noise: 69.8, crowds: 62, coordinates: [-0.1410, 51.5430] },
   { id: "mornington", name: "Mornington Crescent", type: "Street", noise: 68.9, crowds: 54, coordinates: [-0.1387, 51.5343] },
   { id: "parkway", name: "Parkway", type: "Street", noise: 66.9, crowds: 47, coordinates: [-0.1460, 51.5378] },
+  { id: "jamestown", name: "Jamestown Road", type: "Street", noise: 61.4, crowds: 34, coordinates: [-0.1468, 51.5398] },
+  { id: "arlington", name: "Arlington Road", type: "Street", noise: 58.2, crowds: 30, coordinates: [-0.1450, 51.5372] },
   { id: "canal", name: "Regent's Canal towpath", type: "Street", noise: 61.7, crowds: 28, coordinates: [-0.1495, 51.5403] },
 ];
 export function noiseLabel(value: number) { return value >= 80 ? "Very loud" : value >= 70 ? "Loud" : value >= 60 ? "Moderate" : "Quiet"; }

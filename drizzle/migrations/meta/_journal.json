@@ -15,6 +15,20 @@
       "when": 1795873176757,
       "tag": "0001_restrict_public_noise_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795876753164,
+      "tag": "0002_add_resident_feedback",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795876765322,
+      "tag": "0003_add_feedback_rater_counts",
+      "breakpoints": true
     }
   ]
 }

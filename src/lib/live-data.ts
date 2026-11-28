@@ -5,7 +5,8 @@ export type NoiseSource = typeof sources[number];
 export const venue: Place = { id: 'venue', name: 'Hackathon venue (this room)', type: 'Shop / venue', noise: 70, crowds: 0, coordinates: [-0.1440, 51.5395] };
 export const reportLocations = [venue, ...places];
 export type LiveSummary = { location: string; report_count: number; average_db: number };
-export type LiveData = { summary: LiveSummary[]; venueExists: boolean; reports?: TimedReport[]; fetchedAt?: number };
+export type LiveFeedback = { id: string; location: string; annoyance: number; tag: string; comment: string | null; created_at: string };
+export type LiveData = { summary: LiveSummary[]; venueExists: boolean; reports?: TimedReport[]; fetchedAt?: number; feedback?: LiveFeedback[]; measured28?: { location: string; average_db: number }[]; highRaters?: { location: string; devices: number }[] };
 export function livePlaces(data: LiveData, mode: ViewMode): Place[] {
  const locations = data.venueExists ? reportLocations : places;
  return locations.map(place => {
@@ -37,6 +38,8 @@ const councilProfiles: Record<string, { loudNights: number; source: NoiseSource;
  kentish: { loudNights: 8, source: 'traffic', peakHour: 23 },
  parkway: { loudNights: 5, source: 'music', peakHour: 0 },
  mornington: { loudNights: 4, source: 'traffic', peakHour: 23 },
+ jamestown: { loudNights: 3, source: 'music', peakHour: 0 },
+ arlington: { loudNights: 2, source: 'music', peakHour: 1 },
  canal: { loudNights: 0, source: 'talking', peakHour: 0 },
 };
 export function simulatedHistory(): HistoryReading[] {

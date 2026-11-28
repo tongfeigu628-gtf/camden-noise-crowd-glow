@@ -53,12 +53,71 @@ export type Database = {
         }
         Relationships: []
       }
+      resident_feedback: {
+        Row: {
+          annoyance: number
+          comment: string | null
+          created_at: string
+          device_id: string
+          id: string
+          location: string
+          night_key: string
+          report_id: string | null
+          tag: string
+        }
+        Insert: {
+          annoyance: number
+          comment?: string | null
+          created_at?: string
+          device_id: string
+          id?: string
+          location: string
+          night_key?: string
+          report_id?: string | null
+          tag: string
+        }
+        Update: {
+          annoyance?: number
+          comment?: string | null
+          created_at?: string
+          device_id?: string
+          id?: string
+          location?: string
+          night_key?: string
+          report_id?: string | null
+          tag?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "resident_feedback_report_id_fkey"
+            columns: ["report_id"]
+            isOneToOne: false
+            referencedRelation: "noise_reports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      feedback_high_raters: {
+        Args: never
+        Returns: {
+          devices: number
+          location: string
+        }[]
+      }
       noise_live_summary: {
+        Args: never
+        Returns: {
+          average_db: number
+          location: string
+          report_count: number
+        }[]
+      }
+      noise_measured_28d: {
         Args: never
         Returns: {
           average_db: number

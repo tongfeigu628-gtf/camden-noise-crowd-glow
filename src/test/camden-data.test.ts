@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { noiseLabel, places, rankedPlaces } from "@/lib/camden-data";
 
 describe("Camden sample data", () => {
-  it("preserves the twelve supplied noise measurements", () => {
-    expect(places.map((place) => place.noise)).toEqual([82, 80, 76.9, 74.8, 74.5, 73.8, 73.3, 72.6, 69.8, 68.9, 66.9, 61.7]);
+  it("preserves the supplied noise measurements", () => {
+    expect(places.map((place) => place.noise)).toEqual([82, 80, 76.9, 74.8, 74.5, 73.8, 73.3, 72.6, 69.8, 68.9, 66.9, 61.4, 58.2, 61.7]);
   });
   it("labels 80 and above as Very loud", () => { expect(noiseLabel(80)).toBe("Very loud"); expect(noiseLabel(82)).toBe("Very loud"); });
   it("labels 70 to below 80 as Loud", () => { expect(noiseLabel(70)).toBe("Loud"); expect(noiseLabel(79.9)).toBe("Loud"); });

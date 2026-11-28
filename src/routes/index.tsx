@@ -17,6 +17,9 @@ import { calmPlaceCount, isCalmForYou } from "@/lib/comfort";
 import PlaceDetails from "@/components/place-details";
 import ForecastView from "@/components/forecast-view";
 import { CloudSun } from "lucide-react";
+import { useMemo } from "react";
+import { allFeedback, hiddenNoisePlaces } from "@/lib/resident-feedback";
+import { DualFigures } from "@/components/resident-feedback";
 
 export const Route = createFileRoute("/")({
   loader: ({ context }) => context.queryClient.ensureQueryData(liveQuery),
@@ -43,6 +46,9 @@ function Index() {
   const measurement = useRef<MeasurementHandle | null>(null);
   const ranked = livePlaces(data, mode);
   const calmCount = calmPlaceCount(ranked, threshold);
+  const fetchedAt = data.fetchedAt ?? 0;
+  const feedback = useMemo(() => allFeedback(data, fetchedAt), [data, fetchedAt]);
+  const hidden = useMemo(() => hiddenNoisePlaces(reportLocations, data, fetchedAt), [data, fetchedAt]);
   const count = data.summary.reduce((sum, row) => sum + Number(row.report_count), 0);
   function selectFromMap(id: string) {
     setSelected(id);
@@ -73,15 +79,15 @@ function Index() {
       <div className="ranked-list">
         {ranked.map((place, index) => <Button key={place.id} id={`row-${place.id}`} className="location-row" variant="ghost" data-selected={place.id === selected} data-comfort={isCalmForYou(place.noise, threshold) ? "calm" : "outside"} aria-pressed={place.id === selected} onClick={() => { setSelected(place.id); setFlyTo(place.id); setDetailPlace(place.id); }}>
           <span className="rank">{String(index + 1).padStart(2, "0")}</span>
-          <span><span className="location-name">{place.name}</span><span className="location-detail">{place.type} · {mode === "noise" ? noiseLabel(place.noise) : crowdLabel(place.crowds)} · {mode === "noise" && data.summary.some(row => row.location === place.id) ? "Live" : "Sample"}</span>{isCalmForYou(place.noise, threshold) && <span className="calm-tag">Calm for you</span>}</span>
+          <span><span className="location-name">{place.name}</span><span className="location-detail">{place.type} · {mode === "noise" ? noiseLabel(place.noise) : crowdLabel(place.crowds)} · {mode === "noise" && data.summary.some(row => row.location === place.id) ? "Live" : "Sample"}</span>{hidden.has(place.id) && <span className="hidden-tag">Hidden noise</span>}{mode === "noise" && <DualFigures compact measured={place.noise} items={feedback} location={place.id} />}{isCalmForYou(place.noise, threshold) && <span className="calm-tag">Calm for you</span>}</span>
           <span className="location-value">{mode === "noise" ? place.noise : place.crowds}<span className="location-unit">{mode === "noise" ? " dB" : "% busy"}</span></span>
         </Button>)}
       </div>
-      <footer className="sidebar-footer"><Info size={12} /><span>{mode === "noise" ? "Live 10-minute averages; sample data elsewhere." : "Crowding values are sample data."}<br /><a href="https://maps.google.com/help/terms_maps/" target="_blank" rel="noreferrer">Google Maps terms</a> · <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">Google privacy</a></span></footer>
+      <footer className="sidebar-footer"><Info size={12} /><span>{mode === "noise" ? <>Live 10-minute averages; sample data elsewhere. Phone readings are approximate and miss most low-frequency sound.</> : "Crowding values are sample data."}<br /><a href="https://maps.google.com/help/terms_maps/" target="_blank" rel="noreferrer">Google Maps terms</a> · <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">Google privacy</a></span></footer>
     </aside>
-    <CamdenMap mode={mode} selected={selected} onSelect={selectFromMap} flyTo={flyTo} locations={ranked} pulse={pulse} comfortThreshold={threshold} />
-    {council && <CouncilView live={data.summary} />}
-    {forecast && <ClientOnly fallback={<section className="forecast-view" aria-busy="true" />}><ForecastView locations={livePlaces(data, "noise")} threshold={threshold} selected={selected} onSelect={setSelected} /></ClientOnly>}
-    {detailPlace && <PlaceDetails key={detailPlace} place={reportLocations.find(place => place.id === detailPlace) ?? venue} threshold={threshold} onClose={() => setDetailPlace(null)} />}
+    <CamdenMap mode={mode} selected={selected} onSelect={selectFromMap} flyTo={flyTo} locations={ranked} pulse={pulse} comfortThreshold={threshold} hidden={[...hidden]} />
+    {council && <CouncilView live={data.summary} hidden={hidden} feedback={feedback} />}
+    {forecast && <ClientOnly fallback={<section className="forecast-view" aria-busy="true" />}><ForecastView locations={livePlaces(data, "noise")} threshold={threshold} selected={selected} onSelect={setSelected} feedback={feedback} /></ClientOnly>}
+    {detailPlace && <PlaceDetails key={detailPlace} place={reportLocations.find(place => place.id === detailPlace) ?? venue} threshold={threshold} measured={ranked.find(p => p.id === detailPlace)?.noise ?? (reportLocations.find(p => p.id === detailPlace)?.noise ?? 0)} feedback={feedback} hidden={hidden.has(detailPlace)} now={fetchedAt} onClose={() => setDetailPlace(null)} />}
   </main>;
 }

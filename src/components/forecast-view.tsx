@@ -5,12 +5,14 @@ import { isCalmForYou } from '@/lib/comfort';
 import { noiseComparison } from '@/lib/comfort-guidance';
 import { dayRange, hourlyForecast, loudness, nextHour, nextHourSentence, placeStatus, weekForecast, type Loudness } from '@/lib/noise-forecast';
 import { hourLabel } from '@/lib/place-history';
+import type { FeedbackItem } from '@/lib/resident-feedback';
+import { DualFigures } from '@/components/resident-feedback';
 
 const icons: Record<Loudness, typeof Leaf> = { calm: Leaf, moderate: Volume1, loud: Volume2, 'very-loud': VolumeX };
 const levelName: Record<Loudness, string> = { calm: 'Calm', moderate: 'Moderate', loud: 'Loud', 'very-loud': 'Very loud' };
 const card = (db: number) => loudness(db) === 'calm' ? 'calm' : loudness(db) === 'moderate' ? 'moderate' : 'loud';
 
-export default function ForecastView({ locations, threshold, selected, onSelect }: { locations: Place[]; threshold: number; selected: string; onSelect: (id: string) => void }) {
+export default function ForecastView({ locations, threshold, selected, onSelect, feedback }: { locations: Place[]; threshold: number; selected: string; onSelect: (id: string) => void; feedback: FeedbackItem[] }) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => { const id = window.setInterval(() => setNow(new Date()), 60_000); return () => window.clearInterval(id); }, []);
   const place = locations.find(p => p.id === selected) ?? locations[0];
@@ -21,6 +23,7 @@ export default function ForecastView({ locations, threshold, selected, onSelect 
         <span className="min-w-0"><span className="forecast-card-name">{p.name}</span><span className="forecast-card-status">{placeStatus(p, p.noise, now, threshold)}</span></span>
         <span className="forecast-card-db">{Math.round(p.noise)}<small>dB</small></span>
         <span className="forecast-card-range">L:{Math.round(r.high)} · Q:{Math.round(r.low)}</span>
+        <span className="forecast-card-figures"><DualFigures compact measured={p.noise} items={feedback} location={p.id} /></span>
       </button>; })}
     </div>
     <Detail place={place} threshold={threshold} now={now} />

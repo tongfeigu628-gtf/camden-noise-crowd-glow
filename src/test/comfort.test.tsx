@@ -20,17 +20,17 @@ describe('Personal comfort rules', () => {
     expect(isCalmForYou(65.1,65)).toBe(false);
   });
   it('counts qualifying locations without removing other locations', () => {
-    expect(calmPlaceCount(places,65)).toBe(1);
-    expect(calmPlaceCount(places,70)).toBe(4);
+    expect(calmPlaceCount(places,65)).toBe(3);
+    expect(calmPlaceCount(places,70)).toBe(6);
     expect(calmPlaceCount(places,50)).toBe(0);
-    expect(calmPlaceCount(places,85)).toBe(12);
-    expect(places).toHaveLength(12);
+    expect(calmPlaceCount(places,85)).toBe(14);
+    expect(places).toHaveLength(14);
   });
   it('uses shared live averages rather than stale sample noise', () => {
     const locations=livePlaces({summary:[{location:'canal',average_db:80,report_count:1}],venueExists:false},'noise');
-    expect(calmPlaceCount(locations,65)).toBe(0);
+    expect(calmPlaceCount(locations,65)).toBe(2);
     const withVenue=livePlaces({summary:[{location:'venue',average_db:60,report_count:1}],venueExists:true},'noise');
-    expect(calmPlaceCount(withVenue,65)).toBe(2);
+    expect(calmPlaceCount(withVenue,65)).toBe(4);
   });
 });
 
