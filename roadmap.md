@@ -1,4 +1,8 @@
 # Camden Noise Map
+## Guardian certificate
+- [x] Add certificates after successful submissions, private names, and device-only milestone progress; nine guardian tests passed.
+- [x] Verify real saved reports, downloaded PNG appearance, desktop link copying, name privacy, persisted counts, mobile layout, and the phone-sharing branch with a mocked native share API.
+- [ ] Verify the native share sheet on a physical phone — requires a real iPhone or Android device.
 ## Council evidence report
 - [x] Add street selection, a short summary card, and copy-to-email text with explicit sample-history and live-report scope.
 - [x] Verify summary values with 19 council tests and desktop/mobile generation, clipboard contents, and manual-copy fallback through the UI.

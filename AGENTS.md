@@ -30,6 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## App architecture
+- Guardian certificates are browser-only keepsakes: increment device counts only after confirmed inserts, keep names in transient component state, and pre-generate PNG blobs before save/share clicks to preserve phone user activation.
 - Council evidence summaries reuse council classifications and the shared live query; label simulated history separately from the ten-minute anonymous submission count to avoid presenting samples as measured evidence.
 - Keep typical hourly profiles and visiting-time calculations in a browser-safe module, separate from live readings; map and list selections open the same detail panel using shared comfort classification.
 - Keep comfort classification shared between the map, list, and counter; hydrate the device-only preference in an effect and persist only user changes, so stored settings are not overwritten during SSR hydration.

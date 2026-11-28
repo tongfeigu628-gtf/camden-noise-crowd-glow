@@ -359,4 +359,25 @@ select:focus-visible, input:focus-visible { outline: 2px solid var(--primary); o
 .hourly-chart-legend i { height: 7px; width: 7px; border-radius: 2px; }
 .calm-swatch { background: var(--calm); }
 .loud-swatch { background: var(--heat-orange); }
+.guardian-dialog { width: min(520px, calc(100% - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; border-radius: 6px; padding: 24px; }
+.guardian-card { background: var(--background); border: 1px solid color-mix(in oklch, var(--primary) 45%, var(--border)); border-radius: 6px; padding: 28px 24px 22px; text-align: center; box-shadow: inset 0 0 38px color-mix(in oklch, var(--primary) 8%, transparent); }
+.guardian-emblem { display: flex; justify-content: center; color: var(--primary); margin-bottom: 16px; }
+.guardian-card .eyebrow { justify-content: center; font-size: 9px; letter-spacing: 0; }
+.guardian-card h2 { font-size: 28px; line-height: 1.2; font-weight: 600; margin: 12px 0 18px; }
+.guardian-name { font-size: 20px; color: var(--primary); font-weight: 500; overflow-wrap: anywhere; margin-bottom: 14px; }
+.guardian-reading { font-size: 13px; line-height: 1.8; overflow-wrap: anywhere; }
+.guardian-reading strong { color: var(--primary); font: 500 19px var(--font-mono); }
+.guardian-reading span { font: 400 10px var(--font-mono); color: var(--muted-foreground); }
+.guardian-thanks { font-size: 13px; line-height: 1.6; margin: 18px 0 22px; }
+.guardian-level { display: flex; align-items: center; gap: 7px; text-align: left; color: var(--primary); font-size: 12px; }
+.guardian-level span { margin-left: auto; color: var(--muted-foreground); font: 400 10px var(--font-mono); }
+.guardian-progress { width: 100%; height: 4px; border-radius: 2px; background: var(--border); margin-top: 12px; overflow: hidden; }
+.guardian-progress span { display: block; height: 100%; background: var(--primary); border-radius: 2px; }
+.guardian-next { font-size: 11px; line-height: 1.6; text-align: left; color: var(--muted-foreground); margin: 8px 0 22px; }
+.guardian-card footer { border-top: 1px solid var(--border); padding-top: 16px; font-size: 12px; }
+.guardian-card small { display: block; font-size: 9px; line-height: 1.6; margin-top: 6px; color: var(--muted-foreground); }
+.guardian-dialog .field-label { margin-top: 0; }
+.guardian-actions { display: flex; gap: 10px; }
+.guardian-actions button { flex: 1; min-height: 44px; }
+@media (max-width: 760px) { .guardian-dialog { padding: 20px; } .guardian-card { padding: 24px 18px 18px; } .guardian-card h2 { font-size: 25px; } }
 @media (max-width: 760px) { .place-details { width: 100%; max-width: 100%; padding: 26px 22px; } .place-details .place-details-title { font-size: 25px; } .visit-times { gap: 18px; } .visit-times strong { font-size: 18px; } .hourly-noise-chart { height: 250px; } }

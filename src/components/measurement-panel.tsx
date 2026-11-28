@@ -5,6 +5,8 @@ import { Slider } from '@/components/ui/slider';
 import { approximateDb, reportLocations, sources } from '@/lib/live-data';
 import { supabase } from '@/integrations/supabase/client';
 import { useQueryClient } from '@tanstack/react-query';
+import GuardianCertificate from '@/components/guardian-certificate';
+import { recordDeviceReport, type GuardianReceipt } from '@/lib/guardian';
 
 type Props = { onReported: (id:string) => void };
 export default function MeasurementPanel({onReported}: Props) {
@@ -21,6 +23,10 @@ export default function MeasurementPanel({onReported}: Props) {
  const generation = useRef(0);
  const currentDb = useRef(70);
  const queryClient = useQueryClient();
+ const [certificate, setCertificate] = useState<GuardianReceipt | null>(null);
+ const [showCertificate, setShowCertificate] = useState(false);
+ const deviceCount = useRef(0);
+ const reporting = useRef(false);
  function stop() { generation.current++; cancelAnimationFrame(frame.current); stream.current?.getTracks().forEach(track => track.stop()); stream.current=null; const context=audio.current; audio.current=null; if(context && context.state !== 'closed') void context.close(); }
  useEffect(() => () => stop(),[]);
  useEffect(() => { const pause = () => { if(document.visibilityState === 'hidden') { stop(); setState('idle'); } }; document.addEventListener('visibilitychange',pause); return () => document.removeEventListener('visibilitychange',pause); },[]);
@@ -47,15 +53,22 @@ export default function MeasurementPanel({onReported}: Props) {
   } catch { if(generation.current !== attempt) return; stop(); setState('manual'); setMessage('Microphone unavailable or blocked. Enter a reading instead.'); }
  }
  async function report() {
+  if (reporting.current) return;
+  reporting.current = true;
   setSaving(true); setMessage('');
   const value=state === 'live' ? currentDb.current : db;
+  const reportedLocation = location;
   try {
-   const {error}=await supabase.from('noise_reports').insert({location,db:value,source});
+   const {data: saved,error}=await supabase.from('noise_reports').insert({location:reportedLocation,db:value,source}).select('created_at').single();
    if(error) throw error;
-   await queryClient.invalidateQueries({queryKey:['live-reports']});
-   onReported(location); setMessage(`Reported ${value.toFixed(1)} dB. Thank you!`);
+   deviceCount.current = recordDeviceReport(deviceCount.current);
+   stop(); setState('idle');
+   setCertificate({db:value,place:reportLocations.find(place=>place.id===reportedLocation)?.name ?? reportedLocation,createdAt:saved.created_at,count:deviceCount.current});
+   setShowCertificate(true);
+   onReported(reportedLocation); setMessage(`Reported ${value.toFixed(1)} dB. Thank you!`);
+   void queryClient.invalidateQueries({queryKey:['live-reports']}).catch(() => {});
   } catch {setMessage('Report not saved. Check your connection and try again.');}
-  finally {setSaving(false);}
+  finally {setSaving(false);reporting.current=false;}
  }
  return <section className="measure-section" aria-label="Measure noise">
   <Button className="measure-button" size="lg" onClick={() => void start()} disabled={state==='starting'}><Mic />{state==='starting' ? 'Starting microphone…' : 'Measure noise'}</Button>
@@ -71,5 +84,7 @@ export default function MeasurementPanel({onReported}: Props) {
    <Button className="report-button" disabled={saving||state==='starting'} onClick={() => void report()}><Send />{saving ? 'Reporting…' : 'Report'}</Button>
    {message && <p className="report-message" role="status">{message}</p>}
   </div>}
+  {certificate && <Button variant="ghost" size="sm" onClick={() => setShowCertificate(true)}>View certificate</Button>}
+  {certificate && showCertificate && <GuardianCertificate receipt={certificate} onClose={() => setShowCertificate(false)} />}
  </section>;
 }
