@@ -1,96 +1,50 @@
-import { useEffect, useRef, useState } from "react";
-import { LocateFixed, MapPin, Minus, Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { intensity, places, type ViewMode } from "@/lib/camden-data";
-import type { Map as MapInstance, Marker } from "maplibre-gl";
+import { useEffect, useRef, useState } from 'react';
+import { LocateFixed, MapPin, Minus, Plus } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { intensity, type Place, type ViewMode } from '@/lib/camden-data';
+import { loadGoogleMaps, googleTokenColor } from '@/lib/google-map-loader';
 
-type Props = { mode: ViewMode; selected: string; onSelect: (id: string) => void; flyTo: string | null };
-export default function CamdenMap({ mode, selected, onSelect, flyTo }: Props) {
-  const container = useRef<HTMLDivElement>(null);
-  const map = useRef<MapInstance | null>(null);
-  const markers = useRef<{ id: string; element: HTMLButtonElement; marker: Marker }[]>([]);
-  const label = useRef<Marker | null>(null);
-  const select = useRef(onSelect);
-  select.current = onSelect;
-  const [ready, setReady] = useState(false);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    let disposed = false;
-    async function initialize() {
-      const [sdk, worker] = await Promise.all([import("maplibre-gl"), import("maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url")]);
-      if (disposed || !container.current) return;
-      sdk.setWorkerUrl(worker.default);
-      const instance = new sdk.Map({ container: container.current, style: "https://tiles.openfreemap.org/styles/dark", center: [-0.1440, 51.5395], zoom: 14.8, attributionControl: { compact: true } });
-      map.current = instance;
-      instance.on("load", () => { if (!disposed) setReady(true); });
-      instance.on("error", () => { if (!disposed && !instance.isStyleLoaded()) setFailed(true); });
-      markers.current = places.map((place) => {
-        const element = document.createElement("button");
-        element.className = "heat-marker";
-        element.setAttribute("aria-label", `Select ${place.name}`);
-        element.dataset['place'] = place.id;
-        element.addEventListener("click", () => select.current(place.id));
-        const dot = document.createElement("span"); dot.className = "heat-dot"; element.append(dot);
-        return { id: place.id, element, marker: new sdk.Marker({ element }).setLngLat(place.coordinates).addTo(instance) };
-      });
-      const element = document.createElement("div"); element.className = "place-label";
-      label.current = new sdk.Marker({ element, anchor: "bottom", offset: [0, -23] }).setLngLat([-0.1430, 51.5395]).addTo(instance);
-      if (!disposed) setReady(true);
-    }
-    void initialize().catch(() => { if (!disposed) setFailed(true); });
-    return () => { disposed = true; map.current?.remove(); map.current = null; markers.current = []; label.current = null; };
-  }, []);
-
-  useEffect(() => {
-    if (!ready) return;
-    for (const marker of markers.current) {
-      const place = places.find((item) => item.id === marker.id);
-      if (!place) continue;
-      marker.element.dataset['intensity'] = intensity(place, mode);
-      marker.element.dataset['selected'] = String(place.id === selected);
-      marker.element.setAttribute("aria-pressed", String(place.id === selected));
-    }
-    const place = places.find((item) => item.id === selected);
-    if (!place || !label.current) return;
-    label.current.setLngLat(place.coordinates);
-    const element = label.current.getElement();
-    element.replaceChildren();
-    const name = document.createElement("strong"); name.textContent = place.name;
-    const value = document.createElement("span"); value.textContent = mode === "noise" ? `${place.noise} dB` : `${place.crowds}% busy`;
-    element.append(name, value);
-    const instance = map.current;
-    if (!instance) return;
-    function keepLabelInView() {
-      if (!instance || !place || !label.current) return;
-      const point = instance.project(place.coordinates);
-      const halfWidth = label.current.getElement().offsetWidth / 2;
-      const width = instance.getContainer().clientWidth;
-      const clampedX = Math.max(halfWidth + 12, Math.min(width - halfWidth - 12, point.x));
-      label.current.setOffset([clampedX - point.x, -23]);
-    }
-    keepLabelInView();
-    instance.on("move", keepLabelInView);
-    instance.on("resize", keepLabelInView);
-    return () => { instance.off("move", keepLabelInView); instance.off("resize", keepLabelInView); };
-  }, [mode, selected, ready]);
-
-  useEffect(() => {
-    const place = places.find((item) => item.id === flyTo);
-    if (!place || !ready) return;
-    map.current?.flyTo({ center: place.coordinates, zoom: 16, duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1100 });
-  }, [flyTo, ready]);
-
-  return <section className="map-region" aria-label="Camden noise and crowding map">
-    <div ref={container} className="map-canvas" />
-    <div className="map-heading"><MapPin size={17} strokeWidth={1.5} /><div><strong>CAMDEN TOWN</strong><span>LONDON · NW1</span></div></div>
-    <div className="map-tools">
-      <Button variant="ghost" size="icon" aria-label="Zoom in" title="Zoom in" onClick={() => map.current?.zoomIn()}><Plus /></Button>
-      <Button variant="ghost" size="icon" aria-label="Zoom out" title="Zoom out" onClick={() => map.current?.zoomOut()}><Minus /></Button>
-      <div className="tool-divider" />
-      <Button variant="ghost" size="icon" aria-label="Reset map to Camden" title="Reset map to Camden" onClick={() => map.current?.flyTo({ center: [-0.1440, 51.5395], zoom: 14.8 })}><LocateFixed /></Button>
-    </div>
-    <div className="map-legend"><div className="legend-title">{mode === "noise" ? "Noise level" : "Crowding"}<span>{mode === "noise" ? "DECIBELS" : "BUSY %"}</span></div><div className="legend-scale" /><div className="legend-labels"><span>{mode === "noise" ? "60 dB" : "25%"}</span><span>{mode === "noise" ? "70 dB" : "60%"}</span><span>{mode === "noise" ? "80+ dB" : "95%"}</span></div></div>
-    <div className="map-status" role="status">{failed && !ready ? "Map unavailable. Please check your connection." : !ready ? "Loading Camden…" : "12 LOCATIONS · SAMPLE DATA"}</div>
-  </section>;
+type Props={mode:ViewMode;selected:string;onSelect:(id:string)=>void;flyTo:string|null;locations:Place[];pulse:{location:string;token:number}|null};
+type Glow={place:Place;element:HTMLButtonElement;overlay:google.maps.OverlayView};
+export default function CamdenMap({mode,selected,onSelect,flyTo,locations,pulse}:Props) {
+ const container=useRef<HTMLDivElement>(null);const map=useRef<google.maps.Map|null>(null);const sdk=useRef<typeof google.maps|null>(null);const glows=useRef<Glow[]>([]);const select=useRef(onSelect);select.current=onSelect;
+ const [ready,setReady]=useState(false);const [failed,setFailed]=useState(false);
+ useEffect(()=>{let disposed=false;void loadGoogleMaps().then(maps=>{if(disposed||!container.current)return;sdk.current=maps;
+  map.current=new maps.Map(container.current,{center:{lat:51.5395,lng:-0.1440},zoom:15,disableDefaultUI:true,clickableIcons:false,gestureHandling:'greedy',styles:[
+   {elementType:'geometry',stylers:[{color:googleTokenColor('--map-surface')}]},
+   {elementType:'labels.text.fill',stylers:[{color:googleTokenColor('--muted-foreground')}]},
+   {elementType:'labels.text.stroke',stylers:[{color:googleTokenColor('--map-surface')}]},
+   {featureType:'road',elementType:'geometry',stylers:[{color:googleTokenColor('--map-road')}]},
+   {featureType:'water',elementType:'geometry',stylers:[{color:googleTokenColor('--map-water')}]},
+   {featureType:'poi',stylers:[{visibility:'off'}]},
+  ]});setReady(true);
+ }).catch(()=>{if(!disposed)setFailed(true);});return()=>{disposed=true;glows.current.forEach(glow=>glow.overlay.setMap(null));glows.current=[];if(map.current&&sdk.current)sdk.current.event.clearInstanceListeners(map.current);map.current=null;};},[]);
+ useEffect(()=>{
+  const currentSdk=sdk.current;const currentMap=map.current;if(!ready||!currentSdk||!currentMap)return;
+  const maps=currentSdk;const instance=currentMap;
+  glows.current.forEach(glow=>glow.overlay.setMap(null));
+  class PlaceGlow extends maps.OverlayView {
+   place:Place;element:HTMLButtonElement;label:HTMLDivElement|null;
+   constructor(place:Place,element:HTMLButtonElement,label:HTMLDivElement|null){super();this.place=place;this.element=element;this.label=label;}
+   override onAdd(){this.getPanes()?.overlayMouseTarget.append(this.element);if(this.label)this.getPanes()?.floatPane.append(this.label);}
+   override draw(){const point=this.getProjection()?.fromLatLngToDivPixel(new maps.LatLng(this.place.coordinates[1],this.place.coordinates[0]));if(!point)return;this.element.style.left=`${point.x}px`;this.element.style.top=`${point.y}px`;if(this.label){const width=this.label.offsetWidth;const viewport=this.getProjection()?.fromLatLngToContainerPixel(new maps.LatLng(this.place.coordinates[1],this.place.coordinates[0]));const x=viewport?.x ?? 0;const clamped=Math.max(width/2+12,Math.min(instance.getDiv().clientWidth-width/2-12,x));this.label.style.left=`${point.x+clamped-x}px`;this.label.style.top=`${point.y-23}px`;}}
+   override onRemove(){this.element.remove();this.label?.remove();}
+  }
+  glows.current=locations.map(place=>{
+   const element=document.createElement('button');element.className='heat-marker google-glow';element.setAttribute('aria-label',`Select ${place.name}`);element.setAttribute('aria-pressed',String(place.id===selected));element.dataset['place']=place.id;element.dataset['intensity']=intensity(place,mode);element.dataset['selected']=String(place.id===selected);element.addEventListener('click',()=>select.current(place.id));maps.OverlayView.preventMapHitsAndGesturesFrom(element);
+   const dot=document.createElement('span');dot.className='heat-dot';element.append(dot);
+   let label:HTMLDivElement|null=null;
+   if(place.id===selected){label=document.createElement('div');label.className='place-label google-place-label';const name=document.createElement('strong');name.textContent=place.name;const value=document.createElement('span');value.textContent=mode==='noise'?`${place.noise} dB`:`${place.crowds}% busy`;label.append(name,value);}
+   const overlay=new PlaceGlow(place,element,label);overlay.setMap(instance);return {place,element,overlay};
+  });
+  return()=>{glows.current.forEach(glow=>glow.overlay.setMap(null));glows.current=[];};
+ },[ready,locations,mode,selected]);
+ useEffect(()=>{const place=locations.find(item=>item.id===flyTo);if(!ready||!place)return;map.current?.panTo({lat:place.coordinates[1],lng:place.coordinates[0]});map.current?.setZoom(16);},[flyTo,ready]);
+ useEffect(()=>{if(!pulse)return;const glow=glows.current.find(item=>item.place.id===pulse.location);if(!glow)return;glow.element.classList.remove('report-pulse');void glow.element.offsetWidth;glow.element.classList.add('report-pulse');const timer=setTimeout(()=>glow.element.classList.remove('report-pulse'),2400);return()=>clearTimeout(timer);},[pulse,locations]);
+ return <section className="map-region" aria-label="Camden noise and crowding map"><div ref={container} className="map-canvas" />
+  <div className="map-heading"><MapPin size={17}/><div><strong>CAMDEN TOWN</strong><span>LONDON · NW1</span></div></div>
+  <div className="map-tools"><Button variant="ghost" size="icon" aria-label="Zoom in" title="Zoom in" onClick={()=>map.current?.setZoom((map.current.getZoom()??15)+1)}><Plus/></Button><Button variant="ghost" size="icon" aria-label="Zoom out" title="Zoom out" onClick={()=>map.current?.setZoom((map.current.getZoom()??15)-1)}><Minus/></Button><div className="tool-divider"/><Button variant="ghost" size="icon" aria-label="Reset map to Camden" title="Reset map to Camden" onClick={()=>{map.current?.panTo({lat:51.5395,lng:-0.1440});map.current?.setZoom(15);}}><LocateFixed/></Button></div>
+  <div className="map-legend"><div className="legend-title">{mode==='noise'?'Noise level':'Crowding'}<span>{mode==='noise'?'DECIBELS':'BUSY %'}</span></div><div className="legend-scale"/><div className="legend-labels"><span>{mode==='noise'?'60 dB':'25%'}</span><span>{mode==='noise'?'70 dB':'60%'}</span><span>{mode==='noise'?'80+ dB':'95%'}</span></div></div>
+  <div className="map-status" role="status">{failed?'Google Maps unavailable. Check your connection.':!ready?'Loading Google Maps…':`${locations.length} LOCATIONS · LIVE + SAMPLE DATA`}</div>
+ </section>;
 }

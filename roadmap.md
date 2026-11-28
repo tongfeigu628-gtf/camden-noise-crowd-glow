@@ -4,10 +4,13 @@
 - [x] Verify data rules, map interaction, and mobile layout.
 
 ## Live hackathon demo
-- [ ] Replace OpenFreeMap with Google Maps, preserving linked heat hotspots.
+- [x] Replace OpenFreeMap with Google Maps, preserving linked heat hotspots.
 - [x] Use Chinese in chat; keep app interface English.
-- [ ] Add phone measurement, manual fallback, and anonymous shared reports.
-- [ ] Connect real-time map, ranking, counter, and report pulses.
-- [ ] Add QR sharing and simulated council history.
-- [ ] Add passcode-protected presenter reset.
-- [ ] Verify multi-phone flow and mobile layout.
+- [x] Add phone measurement, manual fallback, and anonymous shared reports.
+- [x] Connect real-time map, ranking, counter, and report pulses.
+- [x] Add QR sharing and simulated council history.
+- [x] Add passcode-protected presenter reset.
+- [x] Verify two independent browser report flows, microphone analysis, manual fallback, reset protection, and mobile layout.
+- [ ] Set exact venue pin — waiting for the venue address; currently uses Camden Town with an explicit notice.
+- [ ] Verify Google Maps rendering and glows on a published authorized origin — live Maps checks are unsupported in the sandbox.
+- [ ] Verify microphone on physical iPhone Safari and Android Chrome — requires real devices; fake-device Chromium measurement passed.

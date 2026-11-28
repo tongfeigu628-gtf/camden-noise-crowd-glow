@@ -1,0 +1,10 @@
+import { councilSummary, simulatedHistory } from '@/lib/live-data';
+export default function CouncilView() {
+ const rows=councilSummary(simulatedHistory()); const top=rows[0];
+ return <section className="council-view" aria-label="For the council">
+  <div className="eyebrow">SIMULATED · 4-WEEK HISTORY</div>
+  <h2>{top?.place.name} was over 70 dB after 11pm on <em>{top?.loudNights}</em> of the last 28 nights</h2>
+  <p className="privacy-note">Illustrative history, not live evidence or calibrated measurements. Nights are grouped in London local time.</p>
+  <div className="council-table-scroll"><table><thead><tr><th>Place</th><th>Loud nights / 28</th><th>Peak hour</th><th>Main source</th><th>Suggested action</th></tr></thead><tbody>{rows.map(row=><tr key={row.place.id}><th scope="row">{row.place.name}</th><td className="font-mono">{row.loudNights} / 28</td><td className="font-mono">{String(row.peakHour).padStart(2,'0')}:00</td><td>{row.source}</td><td>{row.action}</td></tr>)}</tbody></table></div>
+ </section>;
+}

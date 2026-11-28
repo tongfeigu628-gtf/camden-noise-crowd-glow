@@ -31,4 +31,7 @@ use the editor.
 
 ## App architecture
 - Keep sample locations and ranking/label rules in a browser-safe data module so the list, map, and tests share one source of truth.
-- Initialize MapLibre and its Vite worker dynamically in an effect; this keeps browser-only map code out of SSR and uses the key-free OpenFreeMap dark style with attribution.
+- Load Google Maps JavaScript via an effect-owned asynchronous callback loader; use app-owned OverlayView glows, semantic-token map styles, and preserve Google attribution without browser Places calls.
+- Read public live aggregates through a server function and a shared Query key; anonymous validated reports use RLS, while effect-owned realtime subscriptions invalidate that key on inserts and reset signals.
+- Presenter resets verify a server-only passcode before privileged writes and advance the archive cutoff atomically; never grant visitors update or delete privileges.
+- Keep microphone analysis entirely in browser memory, starting AudioContext on the tap and stopping tracks on close, backgrounding, or unmount; only numeric readings are submitted.
