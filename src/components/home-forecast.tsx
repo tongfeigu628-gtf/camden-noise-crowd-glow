@@ -54,7 +54,8 @@ export default function HomeForecast({ area, locations: camdenPlaces, threshold,
     <div className="forecast-now">
       <div className="forecast-eyebrow"><Navigation size={11} />{!inCamden ? area.name : usingFallback ? 'Nearest place' : 'My location'}</div>
       <h2>{place.name}</h2>
-      <div className="forecast-big"><LiveNumber value={current} /><span>dB</span><em className="live-dot" aria-label="Live"><i />Live</em></div>
+      <em className="live-dot" aria-label="Live"><i />Live</em>
+      <div className="forecast-big"><LiveNumber value={current} /><span>dB</span></div>
       <p>Feels like: {noiseComparison(current).label}</p>
       <p>Loudest {Math.round(today.high)} dB · Quietest {Math.round(today.low)} dB</p>
       {inCamden ? <p className="home-location-note">{locationNote}{!location.tracking && <> <button type="button" className="link-button" onClick={start}><LocateFixed size={12} />Use my location</button></>}</p> : <p className="home-location-note">Sample data for {area.name}.</p>}

@@ -793,3 +793,14 @@ button.noise-marker:hover, .noise-marker[data-selected="true"] { transform: tran
 .year-db { color: var(--foreground); }
 @media (max-width: 560px) { .index-row { grid-template-columns: 1fr; } .outlook-days li { grid-template-columns: minmax(0,1fr) auto; grid-template-areas: "day avg" "range range" "meta meta"; } }
 @media (prefers-reduced-motion: reduce) { .year-bar i, .area-chip { transition: none; } }
+
+/* ── Home hero: weather-app sized reading ── */
+.home-forecast .forecast-now { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.home-forecast .forecast-now > * { margin: 0; }
+.home-forecast .forecast-now h2 { font-size: 28px; line-height: 1.2; }
+.home-forecast .live-dot { margin: 4px 0 0; vertical-align: baseline; padding: 4px 10px 4px 9px; border-radius: 999px; background: color-mix(in oklab, var(--scale-red) 12%, transparent); font-size: 10px; }
+.home-forecast .forecast-big { display: flex; align-items: baseline; justify-content: center; margin: -6px 0 -4px; font-size: clamp(96px, 12vw, 152px); line-height: .9; font-weight: 100; letter-spacing: -0.06em; color: var(--foreground); }
+.home-forecast .forecast-big .live-number { font-size: 1em; opacity: 1; margin: 0; letter-spacing: inherit; font-weight: inherit; }
+.home-forecast .forecast-big span:not(.live-number) { font-size: .3em; margin-left: .12em; letter-spacing: -0.02em; font-weight: 300; opacity: .75; }
+@media (max-width: 640px) { .home-forecast .forecast-big { font-size: 96px; } }
+.home-forecast .forecast-now p { margin: 0; line-height: 1.5; }
