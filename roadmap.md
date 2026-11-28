@@ -1,4 +1,7 @@
 # Camden Noise Map
+## Council evidence report
+- [x] Add street selection, a short summary card, and copy-to-email text with explicit sample-history and live-report scope.
+- [x] Verify summary values with 19 council tests and desktop/mobile generation, clipboard contents, and manual-copy fallback through the UI.
 ## Place detail panels
 - [x] Add 24-hour weekday/weekend sample profiles and quietest/loudest visiting times; ten hourly profile tests passed.
 - [x] Open the same comfort-colored detail chart from map and list selection handlers.

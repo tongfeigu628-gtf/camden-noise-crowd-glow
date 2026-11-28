@@ -275,6 +275,21 @@ select:focus-visible, input:focus-visible { outline: 2px solid var(--primary); o
 .council-view th, .council-view td { border-bottom: 1px solid var(--border); padding: 15px 10px; vertical-align: top; line-height: 1.6; }
 .council-view thead th { color: var(--muted-foreground); font-weight: 400; }
 .council-view tbody th { font-weight: 500; }
+.council-evidence { margin-top: 24px; }
+.evidence-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin: 8px 0 20px; }
+.evidence-form > div { flex: 1 1 220px; min-width: 0; }
+.evidence-form button { min-height: 44px; }
+.evidence-card { padding: 22px; border: 1px solid var(--border); border-radius: 6px; background: var(--accent); }
+.evidence-card h3 { font-size: 21px; line-height: 1.4; font-weight: 600; margin: 12px 0 20px; overflow-wrap: anywhere; }
+.evidence-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 16px; }
+.evidence-facts dt, .evidence-action span { color: var(--muted-foreground); font-size: 11px; line-height: 1.6; }
+.evidence-facts dd { font: 500 18px var(--font-mono); margin-top: 4px; overflow-wrap: anywhere; }
+.evidence-action { border-top: 1px solid var(--border); margin-top: 20px; padding-top: 16px; }
+.evidence-action span, .evidence-action strong { display: block; }
+.evidence-action strong { font-size: 13px; font-weight: 500; line-height: 1.6; margin-top: 5px; color: var(--primary); }
+.evidence-card .privacy-note { margin: 16px 0; }
+.evidence-copy-status { display: block; min-height: 20px; margin-top: 8px; font-size: 11px; color: var(--calm); }
+.evidence-copy-fallback { width: 100%; min-height: 240px; background: var(--background); color: var(--foreground); border: 1px solid var(--border); border-radius: 4px; padding: 12px; font-size: 12px; }
 @media (max-width: 1100px) and (min-width: 761px) { .measure-section { padding-left: 25px; padding-right: 25px; } .live-counter { padding-left: 25px; padding-right: 25px; } .tabs-wrap { margin-left: 25px; margin-right: 25px; } .council-view { width: 58%; padding: 25px; } }
 @media (max-width: 760px) { .live-app .sidebar { display: contents; } .live-app .sidebar-header { order: 0; padding: 24px 25px 15px; } .live-app .sidebar h1 { font-size: 32px; } .measure-section { order: 1; padding: 0 25px 12px; } .live-counter { order: 2; padding: 10px 25px; } .tabs-wrap { order: 3; margin: 0 25px 16px; } .live-app .map-region { order: 4; } .live-app .list-heading { order: 5; margin-top: 20px; } .live-app .ranked-list { order: 6; } .live-app .sidebar-footer { order: 7; } .council-view { position: static; order: 4; width: 100%; height: auto; padding: 25px; } .council-active .map-region { order: 5; } .share-dialog { width: calc(100% - 24px); padding: 22px; border-radius: 6px; } }
 @media (prefers-reduced-motion: reduce) { .heat-marker.report-pulse::after { animation: none; } }

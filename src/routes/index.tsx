@@ -75,7 +75,7 @@ function Index() {
       <footer className="sidebar-footer"><Info size={12} /><span>{mode === "noise" ? "Live 10-minute averages; sample data elsewhere." : "Crowding values are sample data."}<br /><a href="https://maps.google.com/help/terms_maps/" target="_blank" rel="noreferrer">Google Maps terms</a> · <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">Google privacy</a></span></footer>
     </aside>
     <CamdenMap mode={mode} selected={selected} onSelect={selectFromMap} flyTo={flyTo} locations={ranked} pulse={pulse} comfortThreshold={threshold} />
-    {council && <CouncilView />}
+    {council && <CouncilView live={data.summary} />}
     {detailPlace && <PlaceDetails key={detailPlace} place={reportLocations.find(place => place.id === detailPlace) ?? venue} threshold={threshold} onClose={() => setDetailPlace(null)} />}
   </main>;
 }
