@@ -1,0 +1,1 @@
+- Near me (`use-near-me.ts`, `nearestArea` in areas.ts) and the comfort measure sheet (`?view=noise&comfort=1`) use one-off device location only; never uploaded.

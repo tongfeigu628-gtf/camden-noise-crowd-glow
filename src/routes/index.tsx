@@ -1,5 +1,6 @@
+import { useNearMe } from "@/hooks/use-near-me";
 import { ClientOnly, createFileRoute } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import CamdenMap from "@/components/camden-map";
@@ -37,16 +38,16 @@ export const Route = createFileRoute("/")({
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary_large_image" },
   ] }),
-  validateSearch: (search: Record<string, unknown>): { view?: MainView; area?: string } => {
+  validateSearch: (search: Record<string, unknown>): { view?: MainView; area?: string; comfort?: "1" } => {
     const v = search["view"]; const a = search["area"];
-    const area = typeof a === "string" && a && a !== "camden" ? { area: a } : {};
+    const area = { ...(typeof a === "string" && a && a !== "camden" ? { area: a } : {}), ...(search["comfort"] === "1" || search["comfort"] === 1 ? { comfort: "1" as const } : {}) };
     return v === "noise" || v === "crowds" || v === "council" || v === "forecast" || v === "outlook" ? { view: v, ...area } : area;
   },
   component: Index,
 });
 
 function Index() {
-  const { view, area: areaId } = Route.useSearch();
+  const { view, area: areaId, comfort } = Route.useSearch();
   const area = areaById(areaId);
   const navigate = Route.useNavigate();
   const theme = useResolvedTheme();
@@ -67,13 +68,22 @@ function Index() {
   const calmCount = calmPlaceCount(ranked, threshold, signals);
   const count = data.summary.reduce((sum, row) => sum + Number(row.report_count), 0);
   const openView = (next: MainView) => { void navigate({ to: "/", search: { view: next } }); };
+  const [locateToken, setLocateToken] = useState(0);
   const selectArea = (id: string) => { void navigate({ to: "/", search: { ...(view ? { view } : {}), ...(id !== "camden" ? { area: id } : {}) } }); };
+  const nearMe = useNearMe(useCallback((id: string) => { selectArea(id); setLocateToken(t => t + 1); }, [view])); // eslint-disable-line react-hooks/exhaustive-deps
+  // "Not sure? Measure where you are": map view, find the user, open the 3-second comfort sheet.
+  useEffect(() => {
+    if (comfort !== "1" || view !== "noise") return;
+    measurement.current?.openComfortSheet(); setLocateToken(t => t + 1); requestAnimationFrame(() => document.querySelector(".map-region")?.scrollIntoView({ block: "start" }));
+    void navigate({ to: "/", search: { view: "noise" }, replace: true });
+  }, [comfort, view]); // eslint-disable-line react-hooks/exhaustive-deps
+  const areaPlaces = area.id === "camden" ? ranked : area.places;
   const topNav = <TopNav current={home ? "home" : outlook ? "outlook" : council ? "council" : "map"} />;
   const brandHeader = <header className="home-header">
       <div className="brand"><h1>QuietCast</h1><p>The noise forecast for Camden</p></div>
       <div className="brand-side"><div className="eyebrow"><span className="eyebrow-dot" />{status.toUpperCase()}</div><DemoActions /></div>
     </header>;
-  const chips = <AreaChips current={area.id} onSelect={selectArea} />;
+  const chips = <AreaChips current={area.id} onSelect={selectArea} nearMe={nearMe} onNearMe={nearMe.locate} />;
   const details = detailPlace && <PlaceDetails key={detailPlace} place={reportLocations.find(place => place.id === detailPlace) ?? venue} threshold={threshold} measured={ranked.find(p => p.id === detailPlace)?.noise ?? (reportLocations.find(p => p.id === detailPlace)?.noise ?? 0)} feedback={feedback} hidden={hidden.has(detailPlace)} now={fetchedAt} onClose={() => setDetailPlace(null)} />;
   if (home) return <>{topNav}<main className="home-page view-fade">
     {brandHeader}
@@ -81,7 +91,7 @@ function Index() {
     <div className="home-grid">
       <ClientOnly fallback={<section className="home-forecast" aria-busy="true" />}><HomeForecast area={area} locations={livePlaces(data, "noise")} threshold={threshold} signals={signals} onEvidence={id => { setEvidenceStreet(id); openView("council"); }} onOpenPlace={setDetailPlace} /></ClientOnly>
       <aside className="home-side">
-        <ComfortControl threshold={threshold} count={calmCount} places={ranked} signals={signals} feedback={feedback} onChange={setThreshold} onMeasure={() => void navigate({ to: "/measure" })} />
+        <ComfortControl threshold={threshold} count={calmPlaceCount(areaPlaces, threshold, signals)} places={areaPlaces} signals={signals} feedback={feedback} onChange={setThreshold} onMeasure={() => void navigate({ to: "/", search: { view: "noise", comfort: "1" } })} />
         <div className="live-counter" role="status">Live reports: <strong>{count}</strong> in the last 10 minutes</div>
       </aside>
     </div>
@@ -106,7 +116,7 @@ function Index() {
         {!council && <div className="map-modes" role="group" aria-label="Map layer">{([["noise", "Noise"], ["crowds", "Crowds"], ["forecast", "All places"]] as const).map(([id, label]) => <button key={id} type="button" aria-pressed={view === id} onClick={() => openView(id)}>{label}</button>)}</div>}
         <p className="subtitle">Hotspots of noise and crowding affecting residents.</p>
       </header>
-      <ComfortControl threshold={threshold} count={calmCount} places={ranked} signals={signals} feedback={feedback} onChange={setThreshold} onMeasure={() => measurement.current?.startComfortMeasurement()} />
+      <ComfortControl threshold={threshold} count={calmCount} places={ranked} signals={signals} feedback={feedback} onChange={setThreshold} onMeasure={() => { measurement.current?.openComfortSheet(); setLocateToken(t => t + 1); requestAnimationFrame(() => document.querySelector(".map-region")?.scrollIntoView({ block: "start" })); }} />
       <MeasurementPanel ref={measurement} onComfortLimit={setThreshold} onReported={id => { setSelected(id); setFlyTo(id); }} />
       <div className="live-counter" role="status">Live reports: <strong>{count}</strong> in the last 10 minutes</div>
       {!council && !forecast && mode === "noise" && <ClientOnly fallback={<div className="noise-timeline timeline-pending" aria-busy="true" />}><NoiseTimeline key={selected} place={reportLocations.find(place => place.id === selected) ?? venue} reports={data.reports ?? []} fetchedAt={data.fetchedAt ?? 0} /></ClientOnly>}
@@ -120,7 +130,7 @@ function Index() {
       </div>
       <footer className="sidebar-footer"><Info size={12} /><span>{mode === "noise" ? <>Live 10-minute averages; sample data elsewhere. Phone readings are approximate and miss most low-frequency sound.</> : "Crowding values are sample data."}<br /><a href="https://maps.google.com/help/terms_maps/" target="_blank" rel="noreferrer">Google Maps terms</a> · <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">Google privacy</a></span></footer>
     </aside>
-    <CamdenMap key={theme} mode={mode} selected={selected} onSelect={selectFromMap} flyTo={flyTo} locations={ranked} pulse={pulse} comfortThreshold={threshold} hidden={[...hidden]} signals={signals} />
+    <CamdenMap key={theme} mode={mode} selected={selected} onSelect={selectFromMap} flyTo={flyTo} locations={ranked} pulse={pulse} comfortThreshold={threshold} hidden={[...hidden]} signals={signals} locateRequest={locateToken} />
     {council && <CouncilView live={data.summary} hidden={hidden} feedback={feedback} initialStreet={evidenceStreet} />}
     {forecast && <ClientOnly fallback={<section className="forecast-view" aria-busy="true" />}><ForecastView locations={livePlaces(data, "noise")} threshold={threshold} selected={selected} onSelect={setSelected} feedback={feedback} /></ClientOnly>}
     {details}

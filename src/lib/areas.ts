@@ -42,3 +42,12 @@ export const areas: Area[] = [
 export const areaById = (id: string | undefined) => areas.find(a => a.id === id) ?? areas[0]!;
 /** The place the Outlook (and a non-Camden Today) follows: the area's busiest street. */
 export const mainPlace = (places: Place[]) => [...places].sort((a, b) => b.noise - a.noise).find(p => p.type === 'Street') ?? places[0]!;
+
+/** Nearest area by straight-line distance to each centre; also reports how far the user is from Camden Town. */
+export function nearestArea(from: LatLng): { area: Area; km: number; kmFromCamden: number; far: boolean } {
+  const d = (a: LatLng) => { const R = 6371, r = Math.PI / 180; const dLat = (a.latitude - from.latitude) * r, dLng = (a.longitude - from.longitude) * r;
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(from.latitude * r) * Math.cos(a.latitude * r) * Math.sin(dLng / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+  const ranked = areas.map(area => ({ area, km: d(area.centre) })).sort((a, b) => a.km - b.km);
+  const best = ranked[0]!;
+  return { area: best.area, km: best.km, kmFromCamden: d(areas[0]!.centre), far: best.km > 2 };
+}

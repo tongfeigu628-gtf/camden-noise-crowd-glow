@@ -18,7 +18,7 @@ import { measuredComfortLimit, noiseComparison } from '@/lib/comfort-guidance';
 import { COMFORT_MIN, COMFORT_MAX } from '@/lib/comfort';
 import { deviceId, feedbackTags, type FeedbackTag } from '@/lib/resident-feedback';
 
-export type MeasurementHandle = { startComfortMeasurement: () => void; startMeasurement: () => void };
+export type MeasurementHandle = { startComfortMeasurement: () => void; startMeasurement: () => void; openComfortSheet: () => void };
 type Props = { onReported: (id:string) => void; onComfortLimit: (db:number) => void; ref?: Ref<MeasurementHandle>; buttonLabel?: string };
 export default function MeasurementPanel({onReported, onComfortLimit, ref, buttonLabel = 'Measure noise'}: Props) {
  const [open,setOpen] = useState(false);
@@ -57,7 +57,7 @@ export default function MeasurementPanel({onReported, onComfortLimit, ref, butto
  const [comfortReading, setComfortReading] = useState<number | null>(null);
  const [hasReading, setHasReading] = useState(false);
  const panel = useRef<HTMLElement | null>(null);
- useImperativeHandle(ref, () => ({ startComfortMeasurement: () => {
+ useImperativeHandle(ref, () => ({ openComfortSheet: () => { stop(); setComfortMode(true); setComfortReading(null); setState('idle'); setMessage(''); setOpen(true); }, startComfortMeasurement: () => {
   void start(true);
   requestAnimationFrame(() => panel.current?.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'}));
  }, startMeasurement: () => {
@@ -90,8 +90,8 @@ export default function MeasurementPanel({onReported, onComfortLimit, ref, butto
    const samples=new Float32Array(analyser.fftSize);
    let smooth: number|null=null; let last=0; const frames:number[]=[]; const began=performance.now();
    setState('live');
-   if(!forComfort) timer.current=setTimeout(() => { if(generation.current !== attempt) return; const avg=energyAverageDb(frames); stop(); { const total=chunks.reduce((n,c)=>n+c.length,0); const pcm=new Float32Array(total); let o=0; for(const c of chunks){pcm.set(c,o);o+=c.length;} chunks.length=0; setAiWindows(sound.classify(resampleTo16k(pcm,rate)) ?? []); } setSummary({avg,peak:peakDb(frames),at:new Date()}); setDb(avg); setState('done'); }, MEASURE_MS);
-   function measure(time:number) { if(generation.current !== attempt) return; analyser.getFloatTimeDomainData(samples); const instant=frameDb(samples); frames.push(instant); smooth=smooth===null?instant:smooth*0.85+instant*0.15; if(!forComfort) setRemaining(Math.max(0,MEASURE_MS-(performance.now()-began))); currentDb.current=Math.round(smooth*10)/10; if(time-last>120) {setDb(currentDb.current);setHasReading(true);last=time;} frame.current=requestAnimationFrame(measure); }
+   timer.current=setTimeout(() => { if(generation.current !== attempt) return; const avg=energyAverageDb(frames); if(forComfort){ stop(); setDb(avg); setComfortReading(avg); setState('idle'); return; } stop(); { const total=chunks.reduce((n,c)=>n+c.length,0); const pcm=new Float32Array(total); let o=0; for(const c of chunks){pcm.set(c,o);o+=c.length;} chunks.length=0; setAiWindows(sound.classify(resampleTo16k(pcm,rate)) ?? []); } setSummary({avg,peak:peakDb(frames),at:new Date()}); setDb(avg); setState('done'); }, MEASURE_MS);
+   function measure(time:number) { if(generation.current !== attempt) return; analyser.getFloatTimeDomainData(samples); const instant=frameDb(samples); frames.push(instant); smooth=smooth===null?instant:smooth*0.85+instant*0.15; setRemaining(Math.max(0,MEASURE_MS-(performance.now()-began))); currentDb.current=Math.round(smooth*10)/10; if(time-last>120) {setDb(currentDb.current);setHasReading(true);last=time;} frame.current=requestAnimationFrame(measure); }
    frame.current=requestAnimationFrame(measure);
    media.getAudioTracks().forEach(track => {track.onended=() => {stop();setState('manual');setMessage('Microphone stopped. Enter a reading instead.');};});
   } catch { if(generation.current !== attempt) return; stop(); setState('manual'); setMessage('Microphone unavailable or blocked. Enter a reading instead.'); }
@@ -133,22 +133,18 @@ export default function MeasurementPanel({onReported, onComfortLimit, ref, butto
   } catch {setMessage('Report not saved. Check your connection and try again.');}
   finally {setSaving(false);reporting.current=false;}
  }
- function finishComfortMeasurement() {
-  setComfortReading(state === 'live' ? currentDb.current : db);
-  stop(); setState('idle');
- }
  function chooseComfort(comfortable: boolean) {
   if (comfortReading === null) return;
   const limit = measuredComfortLimit(comfortReading, comfortable);
   onComfortLimit(limit); setComfortMode(false); setComfortReading(null);
   setMessage(`Your comfort limit is now ${limit} dB. Saved on this device.`);
  }
- return <section ref={panel} className="measure-section" aria-label="Measure noise">
-  {!(open && (state==='live' || state==='done') && !comfortMode) && <Button className="measure-button" size="lg" onClick={() => void start()} disabled={state==='starting'}><Mic />{state==='starting' ? 'Starting microphone…' : buttonLabel}</Button>}
+ return <section ref={panel} className={`measure-section${open && comfortMode ? ' measure-sheet' : ''}`} aria-label="Measure noise">
+  {!(open && comfortMode) && !(open && (state==='live' || state==='done')) && <Button className="measure-button" size="lg" onClick={() => void start()} disabled={state==='starting'}><Mic />{state==='starting' ? 'Starting microphone…' : buttonLabel}</Button>}
   {!open && <p className="privacy-note">No login. No recordings. Just a reading.</p>}
   {open && <div className="measurement-panel">
    <div className="measurement-top"><span>{state==='live' ? 'MICROPHONE LIVE' : state==='manual' ? 'MANUAL READING' : 'NOISE READING'}</span><Button variant="ghost" size="icon" aria-label="Close measurement" onClick={() => {stop();setState('idle');setOpen(false);setComfortMode(false);setComfortReading(null);}}><X /></Button></div>
-   {!comfortMode && state==='live' ? <div className="countdown-ring" role="timer" aria-label={`Measuring, ${Math.ceil(remaining/1000)} seconds left`}>
+   {state==='live' ? <div className="countdown-ring" role="timer" aria-label={`Measuring, ${Math.ceil(remaining/1000)} seconds left`}>
      <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" className="ring-track"/><circle cx="60" cy="60" r="54" className="ring-progress" style={{strokeDashoffset: `${339.3*(1-remaining/MEASURE_MS)}`}}/></svg>
      <div className="countdown-inner"><span className="countdown-sec">{Math.max(1,Math.ceil(remaining/1000))}</span><output aria-label="Current decibels">{db.toFixed(1)}</output><span>dB</span></div>
     </div>
@@ -160,7 +156,7 @@ export default function MeasurementPanel({onReported, onComfortLimit, ref, butto
    : <div className="db-reading"><output aria-label="Current decibels">{db.toFixed(1)}</output><span>dB</span></div>}
    <p className="privacy-note">Approximate, uncalibrated dB. Audio stays on your phone; nothing is recorded or uploaded.</p>
    {comfortMode && <div className="comfort-measure-prompt">
-    {comfortReading === null ? <Button disabled={state==='starting' || (state==='live' && !hasReading)} onClick={finishComfortMeasurement}>Use this reading for my comfort limit</Button> : <>
+    {comfortReading === null ? (state==='live' ? <p className="privacy-note">Hold still for 3 seconds…</p> : <Button className="measure-button" size="lg" disabled={state==='starting'} onClick={() => void start(true)}><Mic />{state==='starting' ? 'Starting microphone…' : 'Measure 3 seconds'}</Button>) : <>
       <h3>Does this feel comfortable?</h3>
       <p>{comfortReading.toFixed(1)} dB · {noiseComparison(comfortReading).label}</p>
       <div className="comfort-answer-buttons"><Button onClick={() => chooseComfort(true)}>Yes, set as my limit</Button><Button variant="outline" onClick={() => chooseComfort(false)}>No, too loud</Button></div>

@@ -8,9 +8,9 @@ import { isPlaceCalmForYou, HIDDEN_NOISE_WARNING, type ResidentSignals } from '@
 import { glowPixels, haloRadius, legendItems, markerSize, noiseTone } from '@/lib/noise-scale';
 import { clockLabel, noiseAtHour, timelapseHourAt, TIMELAPSE_MS } from '@/lib/day-timelapse';
 
-type Props={mode:ViewMode;selected:string;onSelect:(id:string)=>void;flyTo:string|null;locations:Place[];pulse:{location:string;token:number}|null;comfortThreshold:number;hidden?:string[];signals?:ResidentSignals};
+type Props={mode:ViewMode;selected:string;onSelect:(id:string)=>void;flyTo:string|null;locations:Place[];pulse:{location:string;token:number}|null;comfortThreshold:number;hidden?:string[];signals?:ResidentSignals;locateRequest?:number};
 type Glow={place:Place;element:HTMLButtonElement;overlay:google.maps.OverlayView;halo:HTMLDivElement;radius:number};
-export default function CamdenMap({mode,selected,onSelect,flyTo,locations,pulse,comfortThreshold,hidden=[],signals={}}:Props) {
+export default function CamdenMap({mode,selected,onSelect,flyTo,locations,pulse,comfortThreshold,hidden=[],signals={},locateRequest=0}:Props) {
  const hiddenKey=hidden.join(',');
  const container=useRef<HTMLDivElement>(null);const map=useRef<google.maps.Map|null>(null);const sdk=useRef<typeof google.maps|null>(null);const glows=useRef<Glow[]>([]);const select=useRef(onSelect);select.current=onSelect;
  const [ready,setReady]=useState(false);const [legendOpen,setLegendOpen]=useState(true);const [tipOpen,setTipOpen]=useState(false);
@@ -20,6 +20,11 @@ export default function CamdenMap({mode,selected,onSelect,flyTo,locations,pulse,
  useEffect(()=>{if(!playing)return;let raf=0;let last=performance.now();const tick=(t:number)=>{const dt=t-last;last=t;setElapsed(e=>{const next=(e??0)+dt;if(next>=TIMELAPSE_MS){setPlaying(false);return TIMELAPSE_MS;}return next;});raf=requestAnimationFrame(tick);};raf=requestAnimationFrame(tick);return()=>cancelAnimationFrame(raf);},[playing]);
  const playDay=()=>{if(playing){setPlaying(false);return;}if(elapsed===null||elapsed>=TIMELAPSE_MS)setElapsed(0);setPlaying(true);};const [failed,setFailed]=useState(false);
  const location=useLiveLocation();
+ const [locNote,setLocNote]=useState<string|null>(null);
+ const { start: startLocation } = location;
+ useEffect(()=>{if(locateRequest>0){setLocNote(null);startLocation();}},[locateRequest,startLocation]);
+ // Denied/unavailable after a request: fall back to Camden Town with a small note.
+ useEffect(()=>{if(locateRequest>0&&!location.tracking&&!location.position&&location.message&&location.message!=='Location sharing stopped.'){map.current?.panTo({lat:51.5395,lng:-0.1440});map.current?.setZoom(15);setLocNote('Location off. Showing Camden Town.');}},[locateRequest,location.tracking,location.position,location.message]);
  const userMarker=useRef<google.maps.Marker|null>(null);
  const accuracyCircle=useRef<google.maps.Circle|null>(null);
  useEffect(()=>{
@@ -82,6 +87,7 @@ export default function CamdenMap({mode,selected,onSelect,flyTo,locations,pulse,
  useEffect(()=>{const place=locations.find(item=>item.id===flyTo);if(!ready||!place)return;map.current?.panTo({lat:place.coordinates[1],lng:place.coordinates[0]});map.current?.setZoom(16);},[flyTo,ready]);
  useEffect(()=>{if(!pulse)return;const glow=glows.current.find(item=>item.place.id===pulse.location);if(!glow)return;glow.element.classList.remove('report-pulse');void glow.element.offsetWidth;glow.element.classList.add('report-pulse');const timer=setTimeout(()=>glow.element.classList.remove('report-pulse'),2400);return()=>clearTimeout(timer);},[pulse,locations]);
  return <section className="map-region" aria-label="Camden noise and crowding map"><div ref={container} className="map-canvas" />
+  {locNote&&<p className="map-location-note" role="status">{locNote}</p>}
   <div className="map-heading"><MapPin size={17}/><div><strong>CAMDEN TOWN</strong><span>LONDON · NW1</span></div></div>
   <div className="map-tools"><Button variant="ghost" size="icon" aria-label="Zoom in" title="Zoom in" onClick={()=>map.current?.setZoom((map.current.getZoom()??15)+1)}><Plus/></Button><Button variant="ghost" size="icon" aria-label="Zoom out" title="Zoom out" onClick={()=>map.current?.setZoom((map.current.getZoom()??15)-1)}><Minus/></Button><div className="tool-divider"/><Button variant="ghost" size="icon" aria-label="Reset map to Camden" title="Reset map to Camden" onClick={()=>{map.current?.panTo({lat:51.5395,lng:-0.1440});map.current?.setZoom(15);}}><LocateFixed/></Button>
    <div className="tool-tip-wrap" data-open={tipOpen} onMouseEnter={()=>setTipOpen(true)} onMouseLeave={()=>setTipOpen(false)}>
