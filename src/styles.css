@@ -117,6 +117,7 @@
   --map-surface: oklch(0.21 0.012 260);
   --map-road: oklch(0.29 0.015 260);
   --map-water: oklch(0.16 0.025 245);
+  --location: oklch(0.74 0.14 215);
   --qr-paper: oklch(1 0 0);
   --heat-red: oklch(0.65 0.25 27);
   --heat-orange: oklch(0.74 0.18 48);
@@ -254,6 +255,12 @@ select:focus-visible, input:focus-visible { outline: 2px solid var(--primary); o
 .share-url { overflow-wrap: anywhere; font: 400 11px var(--font-mono); color: var(--muted-foreground); }
 .google-glow { position: absolute; transform: translate(-50%,-50%); }
 .google-place-label { position: absolute; transform: translate(-50%,-100%); }
+.live-location-control { position: absolute; right: 24px; bottom: 46px; width: 218px; padding: 8px; background: var(--background); border: 1px solid var(--border); border-radius: 5px; box-shadow: var(--map-shadow); }
+.live-location-control > button { width: 100%; min-height: 44px; }
+.location-feedback { padding: 7px 5px 3px; font-size: 10px; line-height: 1.6; color: var(--muted-foreground); overflow-wrap: anywhere; }
+.location-feedback strong { display: block; color: var(--location); font-weight: 500; }
+.location-feedback span { display: block; font-size: 10px; }
+@media (max-width: 1100px) { .live-location-control { top: 184px; bottom: auto; right: 18px; width: 200px; } }
 .heat-marker.report-pulse::after { content: ''; position: absolute; inset: 25%; border: 2px solid var(--primary); border-radius: 50%; animation: live-pulse 800ms ease-out 3; }
 @keyframes live-pulse { from { transform: scale(.5); opacity: 1; } to { transform: scale(3); opacity: 0; } }
 .council-view { position: absolute; right: 0; top: 0; width: 62%; height: 100dvh; overflow-y: auto; background: var(--background); padding: 40px; z-index: 3; }

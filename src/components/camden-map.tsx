@@ -1,14 +1,30 @@
 import { useEffect, useRef, useState } from 'react';
-import { LocateFixed, MapPin, Minus, Plus } from 'lucide-react';
+import { LocateFixed, MapPin, Minus, Plus, Navigation, Square } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { intensity, type Place, type ViewMode } from '@/lib/camden-data';
 import { loadGoogleMaps, googleTokenColor } from '@/lib/google-map-loader';
+import { useLiveLocation } from '@/hooks/use-live-location';
 
 type Props={mode:ViewMode;selected:string;onSelect:(id:string)=>void;flyTo:string|null;locations:Place[];pulse:{location:string;token:number}|null};
 type Glow={place:Place;element:HTMLButtonElement;overlay:google.maps.OverlayView};
 export default function CamdenMap({mode,selected,onSelect,flyTo,locations,pulse}:Props) {
  const container=useRef<HTMLDivElement>(null);const map=useRef<google.maps.Map|null>(null);const sdk=useRef<typeof google.maps|null>(null);const glows=useRef<Glow[]>([]);const select=useRef(onSelect);select.current=onSelect;
  const [ready,setReady]=useState(false);const [failed,setFailed]=useState(false);
+ const location=useLiveLocation();
+ const userMarker=useRef<google.maps.Marker|null>(null);
+ const accuracyCircle=useRef<google.maps.Circle|null>(null);
+ useEffect(()=>{
+  const maps=sdk.current;const instance=map.current;
+  if(!ready||!maps||!instance||!location.position)return;
+  const point={lat:location.position.latitude,lng:location.position.longitude};
+  const color=googleTokenColor('--location');
+  const marker=new maps.Marker({map:instance,position:point,title:'Your current location',zIndex:1000,icon:{path:maps.SymbolPath.CIRCLE,scale:8,fillColor:color,fillOpacity:1,strokeColor:googleTokenColor('--foreground'),strokeWeight:3}});
+  const circle=new maps.Circle({map:instance,center:point,radius:location.position.accuracy,fillColor:color,fillOpacity:0.12,strokeColor:color,strokeOpacity:0.4,strokeWeight:1,clickable:false});
+  userMarker.current=marker;accuracyCircle.current=circle;
+  instance.panTo(point);
+  if((instance.getZoom()??0)<15)instance.setZoom(16);
+  return()=>{marker.setMap(null);circle.setMap(null);userMarker.current=null;accuracyCircle.current=null;};
+ },[ready,location.position]);
  useEffect(()=>{let disposed=false;void loadGoogleMaps().then(maps=>{if(disposed||!container.current)return;sdk.current=maps;
   map.current=new maps.Map(container.current,{center:{lat:51.5395,lng:-0.1440},zoom:15,disableDefaultUI:true,clickableIcons:false,gestureHandling:'greedy',styles:[
    {elementType:'geometry',stylers:[{color:googleTokenColor('--map-surface')}]},
@@ -45,6 +61,10 @@ export default function CamdenMap({mode,selected,onSelect,flyTo,locations,pulse}
   <div className="map-heading"><MapPin size={17}/><div><strong>CAMDEN TOWN</strong><span>LONDON · NW1</span></div></div>
   <div className="map-tools"><Button variant="ghost" size="icon" aria-label="Zoom in" title="Zoom in" onClick={()=>map.current?.setZoom((map.current.getZoom()??15)+1)}><Plus/></Button><Button variant="ghost" size="icon" aria-label="Zoom out" title="Zoom out" onClick={()=>map.current?.setZoom((map.current.getZoom()??15)-1)}><Minus/></Button><div className="tool-divider"/><Button variant="ghost" size="icon" aria-label="Reset map to Camden" title="Reset map to Camden" onClick={()=>{map.current?.panTo({lat:51.5395,lng:-0.1440});map.current?.setZoom(15);}}><LocateFixed/></Button></div>
   <div className="map-legend"><div className="legend-title">{mode==='noise'?'Noise level':'Crowding'}<span>{mode==='noise'?'DECIBELS':'BUSY %'}</span></div><div className="legend-scale"/><div className="legend-labels"><span>{mode==='noise'?'60 dB':'25%'}</span><span>{mode==='noise'?'70 dB':'60%'}</span><span>{mode==='noise'?'80+ dB':'95%'}</span></div></div>
+  <div className="live-location-control">
+   <Button variant={location.tracking?'default':'ghost'} aria-pressed={location.tracking} onClick={location.tracking?location.stop:location.start}>{location.tracking?<Square/>:<Navigation/>}{location.tracking?'Stop location':'Live location'}</Button>
+   <div className="location-feedback" role="status">{location.position?<><strong>Your location · ±{Math.round(location.position.accuracy)} m</strong><span className="font-mono">{location.position.latitude.toFixed(5)}, {location.position.longitude.toFixed(5)}</span></>:location.message||'Private to this device. Not uploaded.'}</div>
+  </div>
   <div className="map-status" role="status">{failed?'Google Maps unavailable. Check your connection.':!ready?'Loading Google Maps…':`${locations.length} LOCATIONS · LIVE + SAMPLE DATA`}</div>
  </section>;
 }

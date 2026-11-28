@@ -1,4 +1,8 @@
 # Camden Noise Map
+## Live device location
+- [x] Add opt-in real-time device location, a private map marker, accuracy circle, stop control, and permission errors.
+- [x] Verify live coordinate updates, stop/unmount cleanup, permission denial, and mobile layout; five location tests passed.
+- [ ] Verify Google location marker and accuracy circle on the authorized published site — sandbox Maps checks are unsupported.
 ## Selected security fixes
 - [x] Restrict anonymous report inserts to valid readings and server timestamps.
 - [x] Restrict public reset reads to the single shared state.

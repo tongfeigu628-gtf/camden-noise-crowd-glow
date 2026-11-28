@@ -35,3 +35,4 @@ use the editor.
 - Read public live aggregates through a server function and a shared Query key; anonymous validated reports use RLS, while effect-owned realtime subscriptions invalidate that key on inserts and reset signals.
 - Presenter resets verify a server-only passcode before privileged writes and advance the archive cutoff atomically; never grant visitors update or delete privileges.
 - Keep microphone analysis entirely in browser memory, starting AudioContext on the tap and stopping tracks on close, backgrounding, or unmount; only numeric readings are submitted.
+- Live device location uses opt-in browser watchPosition with no persistence or upload; clear the watch on stop, backgrounding, and unmount, and display a separate Google marker and accuracy circle rather than changing the shared venue pin.
