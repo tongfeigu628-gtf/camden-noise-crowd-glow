@@ -76,6 +76,8 @@ export type Database = {
       }
       resident_feedback: {
         Row: {
+          ai_confidence: number | null
+          ai_tag: string | null
           annoyance: number
           comment: string | null
           created_at: string
@@ -88,6 +90,8 @@ export type Database = {
           tag: string
         }
         Insert: {
+          ai_confidence?: number | null
+          ai_tag?: string | null
           annoyance: number
           comment?: string | null
           created_at?: string
@@ -100,6 +104,8 @@ export type Database = {
           tag: string
         }
         Update: {
+          ai_confidence?: number | null
+          ai_tag?: string | null
           annoyance?: number
           comment?: string | null
           created_at?: string

@@ -1,0 +1,1 @@
+ALTER TABLE public.resident_feedback ADD COLUMN IF NOT EXISTS ai_tag text CHECK (ai_tag IS NULL OR ai_tag IN ('Low hum / bass','Music','Voices / crowds','Traffic','Busking','Construction')), ADD COLUMN IF NOT EXISTS ai_confidence real CHECK (ai_confidence IS NULL OR (ai_confidence >= 0 AND ai_confidence <= 1));

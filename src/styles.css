@@ -875,3 +875,7 @@ html[data-theme="night"] .noise-glow, :root:not([data-theme]) .noise-glow { mix-
 .calm-show-all { width: 100%; min-height: 44px; margin-top: 8px; border-radius: 14px; border: 0; background: color-mix(in oklab, var(--foreground) 6%, transparent); color: inherit; font-weight: 500; cursor: pointer; }
 @keyframes fade-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .calm-card-body { animation: none; } .calm-card-chevron { transition: none; } }
+.ai-heard { display: grid; gap: 6px; padding: 12px 14px; border-radius: 16px; background: color-mix(in oklab, var(--primary) 8%, transparent); margin: 10px 0; }
+.ai-heard p { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 14px; }
+.ai-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ai-chips span { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: color-mix(in oklab, var(--foreground) 7%, transparent); }

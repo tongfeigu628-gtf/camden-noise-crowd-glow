@@ -1,6 +1,9 @@
 import { useServerFn } from '@tanstack/react-start';
 import { submitReportWithComment } from '@/lib/feedback.functions';
-import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
+import { useSoundClassifier } from '@/hooks/use-sound-classifier';
+import { resampleTo16k, suggestTag, type SoundGuess } from '@/lib/sound-tags';
+import { Sparkles } from 'lucide-react';
 import { Mic, MicOff, Send, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
@@ -32,6 +35,11 @@ export default function MeasurementPanel({onReported, onComfortLimit, ref, butto
  const [saving,setSaving] = useState(false);
  const [annoyance,setAnnoyance] = useState(5);
  const [tag,setTag] = useState<string>(feedbackTags[0]);
+ const sound = useSoundClassifier();
+ const [aiWindows,setAiWindows] = useState<SoundGuess[][]|null>(null);
+ const tagPicked = useRef(false);
+ const ai = useMemo(() => aiWindows ? suggestTag(aiWindows, listeningFrom==='Outside on the street') : null, [aiWindows, listeningFrom]);
+ useEffect(() => { if (ai?.tag && !tagPicked.current) setTag(ai.tag); }, [ai?.tag]);
  const [comment,setComment] = useState('');
  const [moderation,setModeration] = useState<string | null>(null);
  const submitWithComment = useServerFn(submitReportWithComment);
@@ -62,7 +70,7 @@ export default function MeasurementPanel({onReported, onComfortLimit, ref, butto
  useEffect(() => { const pause = () => { if(document.visibilityState === 'hidden') { stop(); setState(prev => prev==='done' || prev==='manual' ? prev : 'idle'); } }; document.addEventListener('visibilitychange',pause); return () => document.removeEventListener('visibilitychange',pause); },[]);
  async function start(forComfort = false) {
   stop(); const attempt = generation.current;
-  setComfortMode(forComfort); setComfortReading(null); setHasReading(false); setSummary(null); setRemaining(MEASURE_MS);
+  setComfortMode(forComfort); setAiWindows(null); tagPicked.current=false; setComfortReading(null); setHasReading(false); setSummary(null); setRemaining(MEASURE_MS);
   if(!forComfort) locate();
   setOpen(true); setState('starting'); setMessage('');
   try {
@@ -76,10 +84,13 @@ export default function MeasurementPanel({onReported, onComfortLimit, ref, butto
    stream.current=media; await resumed;
    const analyser=context.createAnalyser(); analyser.fftSize=2048;
    const input=context.createMediaStreamSource(media); input.connect(analyser);
+   // Raw PCM for on-device sound recognition; kept only in memory for this 3-second reading.
+   const chunks:Float32Array[]=[]; const rate=context.sampleRate;
+   if(!forComfort){ const proc=context.createScriptProcessor(4096,1,1); const mute=context.createGain(); mute.gain.value=0; proc.onaudioprocess=e=>{ if(generation.current===attempt) chunks.push(new Float32Array(e.inputBuffer.getChannelData(0))); }; input.connect(proc); proc.connect(mute); mute.connect(context.destination); }
    const samples=new Float32Array(analyser.fftSize);
    let smooth: number|null=null; let last=0; const frames:number[]=[]; const began=performance.now();
    setState('live');
-   if(!forComfort) timer.current=setTimeout(() => { if(generation.current !== attempt) return; const avg=energyAverageDb(frames); stop(); setSummary({avg,peak:peakDb(frames),at:new Date()}); setDb(avg); setState('done'); }, MEASURE_MS);
+   if(!forComfort) timer.current=setTimeout(() => { if(generation.current !== attempt) return; const avg=energyAverageDb(frames); stop(); { const total=chunks.reduce((n,c)=>n+c.length,0); const pcm=new Float32Array(total); let o=0; for(const c of chunks){pcm.set(c,o);o+=c.length;} chunks.length=0; setAiWindows(sound.classify(resampleTo16k(pcm,rate)) ?? []); } setSummary({avg,peak:peakDb(frames),at:new Date()}); setDb(avg); setState('done'); }, MEASURE_MS);
    function measure(time:number) { if(generation.current !== attempt) return; analyser.getFloatTimeDomainData(samples); const instant=frameDb(samples); frames.push(instant); smooth=smooth===null?instant:smooth*0.85+instant*0.15; if(!forComfort) setRemaining(Math.max(0,MEASURE_MS-(performance.now()-began))); currentDb.current=Math.round(smooth*10)/10; if(time-last>120) {setDb(currentDb.current);setHasReading(true);last=time;} frame.current=requestAnimationFrame(measure); }
    frame.current=requestAnimationFrame(measure);
    media.getAudioTracks().forEach(track => {track.onended=() => {stop();setState('manual');setMessage('Microphone stopped. Enter a reading instead.');};});
@@ -101,14 +112,14 @@ export default function MeasurementPanel({onReported, onComfortLimit, ref, butto
    let saved: { id: string; created_at: string }; let feedbackState: 'saved'|'duplicate'|'failed';
    if (trimmed) {
     // Comments go through the server so they can be checked before publishing.
-    const result = await submitWithComment({ data: { location: reportedLocation, db: Math.round(value*10)/10, source: source as NoiseSource, annoyance, tag: tag as FeedbackTag, comment: trimmed, deviceId: deviceId(), listeningFrom } });
+    const result = await submitWithComment({ data: { location: reportedLocation, db: Math.round(value*10)/10, source: source as NoiseSource, annoyance, tag: tag as FeedbackTag, comment: trimmed, deviceId: deviceId(), aiTag: ai?.tag ?? null, aiConfidence: ai ? Math.round(ai.confidence*1000)/1000 : null, listeningFrom } });
     if (!result.ok) { setModeration(result.reason === 'moderation' ? result.message : null); setMessage(result.reason === 'moderation' ? 'Nothing was saved yet. Edit your comment, then tap Send report again.' : result.message); return; }
     saved = result.report; feedbackState = result.feedback;
    } else {
     const {data,error}=await supabase.from('noise_reports').insert({location:reportedLocation,db:value,source}).select('id,created_at').single();
     if(error) throw error;
     saved = data;
-    const feedback = await supabase.from('resident_feedback').insert({report_id:saved.id,location:reportedLocation,annoyance,tag,comment:null,device_id:deviceId(),listening_from:listeningFrom});
+    const feedback = await supabase.from('resident_feedback').insert({report_id:saved.id,location:reportedLocation,annoyance,tag,comment:null,device_id:deviceId(),listening_from:listeningFrom,ai_tag:ai?.tag ?? null,ai_confidence:ai ? Math.round(ai.confidence*1000)/1000 : null});
     feedbackState = feedback.error?.code === '23505' ? 'duplicate' : feedback.error ? 'failed' : 'saved';
    }
    const alreadyCounted = feedbackState === 'duplicate';
@@ -164,7 +175,11 @@ export default function MeasurementPanel({onReported, onComfortLimit, ref, butto
    <fieldset className="feedback-fields"><legend>Resident feedback</legend>
    <label className="field-label" htmlFor="annoyance">How much does this noise bother you? <strong className="font-mono">{annoyance}/10</strong></label>
    <Slider id="annoyance" aria-label="How much does this noise bother you?" min={1} max={10} step={1} value={[annoyance]} onValueChange={v=>setAnnoyance(v[0] ?? 5)} />
-   <div className="feedback-tags" role="group" aria-label="What kind of noise?">{feedbackTags.map(t=><Button key={t} type="button" size="sm" variant={tag===t?'default':'outline'} aria-pressed={tag===t} onClick={()=>setTag(t)}>{t}</Button>)}</div>
+   {state==='done' && <div className="ai-heard" aria-live="polite">
+     {aiWindows===null ? <p><Sparkles size={14}/>Recognising the sound…</p> : ai?.tag ? <><p><Sparkles size={14}/>AI heard: <strong>{ai.tag}</strong> ({Math.round(ai.confidence*100)}% confident)</p><div className="ai-chips">{ai.top.map(c=><span key={c.name}>{c.name} {Math.round(c.score*100)}%</span>)}</div></> : <p><Sparkles size={14}/>Couldn't recognise the sound. Pick the tag below.</p>}
+     <p className="privacy-note">Sound recognised on your phone by an AI model. Audio is never recorded or uploaded.</p>
+   </div>}
+   <div className="feedback-tags" role="group" aria-label="What kind of noise?">{feedbackTags.map(t=><Button key={t} type="button" size="sm" variant={tag===t?'default':'outline'} aria-pressed={tag===t} onClick={()=>{tagPicked.current=true;setTag(t);}}>{t}</Button>)}</div>
    <label className="field-label" htmlFor="listening-from">Where are you listening from?</label>
    <select id="listening-from" value={listeningFrom} onChange={e=>setListeningFrom(e.target.value as ListeningFrom)}>{listeningOptions.map(o=><option key={o} value={o}>{o}</option>)}</select>
    <label className="field-label" htmlFor="feedback-comment">Short comment (optional)</label>
