@@ -120,6 +120,8 @@
   --map-water: oklch(0.16 0.025 245);
   --location: oklch(0.74 0.14 215);
   --calm: oklch(0.78 0.13 177);
+  --amber: oklch(0.8 0.15 75);
+  --loud: oklch(0.64 0.21 27);
   --qr-paper: oklch(1 0 0);
   --heat-red: oklch(0.65 0.25 27);
   --heat-orange: oklch(0.74 0.18 48);
@@ -131,6 +133,8 @@
 .dark {
   color-scheme: dark;
   --calm: oklch(0.78 0.13 177);
+  --amber: oklch(0.8 0.15 75);
+  --loud: oklch(0.64 0.21 27);
   --background: oklch(0.129 0.042 264.695);
   --foreground: oklch(0.984 0.003 247.858);
   --card: oklch(0.208 0.042 265.755);
@@ -250,7 +254,7 @@ select:focus-visible, input:focus-visible { outline: 2px solid var(--primary); o
 .live-counter { padding: 10px 38px; font-size: 11px; color: var(--muted-foreground); }
 .live-counter strong { color: var(--primary); font-family: var(--font-mono); }
 .tabs-wrap { margin: 0 38px 15px; }
-.tabs-wrap .view-switch { margin-top: 5px; grid-template-columns: 1fr 1fr 1.5fr; }
+.tabs-wrap .view-switch { margin-top: 5px; grid-template-columns: 1fr 1fr 1.6fr 1.3fr; }
 .tabs-wrap .view-button { padding: 7px; font-size: 11px; gap: 5px; }
 .share-dialog { max-width: 560px; max-height: 95dvh; overflow-y: auto; }
 .qr-surface { background: var(--qr-paper); padding: 6px; border-radius: 6px; }
@@ -393,3 +397,54 @@ select:focus-visible, input:focus-visible { outline: 2px solid var(--primary); o
 .guardian-actions button { flex: 1; min-height: 44px; }
 @media (max-width: 760px) { .guardian-dialog { padding: 20px; } .guardian-card { padding: 24px 18px 18px; } .guardian-card h2 { font-size: 25px; } }
 @media (max-width: 760px) { .place-details { width: 100%; max-width: 100%; padding: 26px 22px; } .place-details .place-details-title { font-size: 25px; } .visit-times { gap: 18px; } .visit-times strong { font-size: 18px; } .hourly-noise-chart { height: 250px; } }
+
+/* Forecast (weather-style noise view) */
+.forecast-view { position: absolute; right: 0; top: 0; width: 62%; height: 100dvh; z-index: 3; display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); background: var(--background); }
+.forecast-list { overflow-y: auto; padding: 18px 12px; display: flex; flex-direction: column; gap: 10px; border-right: 1px solid var(--border); }
+.forecast-card { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 4px 10px; text-align: left; padding: 14px 15px; border-radius: 14px; color: var(--foreground); border: 1px solid transparent; transition: transform .2s, border-color .2s; }
+.forecast-card[data-tone="calm"] { background: linear-gradient(135deg, color-mix(in oklab, var(--calm) 38%, var(--background)), color-mix(in oklab, var(--calm) 12%, var(--background))); }
+.forecast-card[data-tone="moderate"] { background: linear-gradient(135deg, color-mix(in oklab, var(--amber) 40%, var(--background)), color-mix(in oklab, var(--amber) 12%, var(--background))); }
+.forecast-card[data-tone="loud"] { background: linear-gradient(135deg, color-mix(in oklab, var(--loud) 45%, var(--background)), color-mix(in oklab, var(--loud) 14%, var(--background))); }
+.forecast-card[aria-pressed="true"] { border-color: var(--foreground); transform: scale(1.01); }
+.forecast-card-name { display: block; font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.forecast-card-status { display: block; font-size: 11px; opacity: .8; margin-top: 2px; }
+.forecast-card-db { font-family: var(--font-mono); font-size: 30px; line-height: 1; grid-row: span 2; align-self: center; }
+.forecast-card-db small { font-size: 11px; margin-left: 2px; opacity: .7; }
+.forecast-card-range { font-family: var(--font-mono); font-size: 10px; opacity: .75; }
+.forecast-main { position: relative; overflow-y: auto; overflow-x: hidden; padding: 36px clamp(18px, 4vw, 48px) 40px; isolation: isolate; }
+.forecast-main[data-tone="calm"] { --tone: var(--calm); } .forecast-main[data-tone="moderate"] { --tone: var(--amber); } .forecast-main[data-tone="loud"] { --tone: var(--loud); }
+.forecast-main::before { content: ""; position: absolute; inset: 0; z-index: -2; background: radial-gradient(circle at 50% 10%, color-mix(in oklab, var(--tone) 30%, transparent), transparent 60%), var(--background); transition: background .6s; }
+.forecast-waves { position: absolute; left: 50%; top: 120px; z-index: -1; pointer-events: none; }
+.forecast-waves span { position: absolute; width: 160px; height: 160px; margin: -80px; border-radius: 50%; border: 1px solid color-mix(in oklab, var(--tone) 50%, transparent); animation: forecast-ripple 6s ease-out infinite; }
+.forecast-waves span:nth-child(2) { animation-delay: 2s; } .forecast-waves span:nth-child(3) { animation-delay: 4s; }
+@keyframes forecast-ripple { from { transform: scale(.4); opacity: .9; } to { transform: scale(4.5); opacity: 0; } }
+.forecast-now { text-align: center; margin-bottom: 26px; }
+.forecast-eyebrow { font-family: var(--font-mono); font-size: 11px; letter-spacing: .15em; text-transform: uppercase; opacity: .7; }
+.forecast-now h2 { font-size: 28px; margin: 6px 0 0; }
+.forecast-big { font-family: var(--font-mono); font-size: clamp(72px, 10vw, 110px); line-height: 1.05; font-weight: 300; }
+.forecast-big span { font-size: .3em; margin-left: 6px; opacity: .7; }
+.forecast-now p { margin: 4px 0; font-size: 14px; }
+.forecast-panel { background: color-mix(in oklab, var(--background) 62%, transparent); color: var(--foreground); backdrop-filter: blur(14px); border: 1px solid color-mix(in oklab, var(--foreground) 10%, transparent); border-radius: 16px; padding: 16px 18px; margin: 0 auto 14px; max-width: 640px; }
+.forecast-panel h3 { display: flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted-foreground); border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 12px; }
+.forecast-sentence { font-size: 16px; font-weight: 500; margin-bottom: 14px; }
+.minute-bars { height: 90px; display: flex; align-items: flex-end; gap: 1px; }
+.minute-bars span { flex: 1; border-radius: 2px 2px 0 0; background: var(--primary); }
+.minute-bars span[data-calm="true"] { background: var(--calm); }
+.minute-axis { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 10px; color: var(--muted-foreground); margin-top: 6px; padding-right: 16%; }
+.hour-strip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+.hour-cell { flex: 0 0 56px; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 0; border-radius: 12px; font-size: 12px; }
+.hour-cell strong { font-family: var(--font-mono); font-size: 15px; }
+.hour-cell[data-tone="calm"] { color: var(--calm); background: color-mix(in oklab, var(--calm) 12%, transparent); }
+.hour-cell[data-tone="loud"] { color: var(--primary); background: color-mix(in oklab, var(--primary) 12%, transparent); }
+.hour-cell[data-tone="very-loud"] { color: var(--loud); background: color-mix(in oklab, var(--loud) 14%, transparent); }
+.hour-cell span { color: var(--foreground); }
+.week-rows { list-style: none; margin: 0; padding: 0; }
+.week-rows li { display: grid; grid-template-columns: 52px 32px minmax(0,1fr) 32px; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.week-rows li:last-child { border-bottom: 0; }
+.week-low { color: var(--muted-foreground); text-align: right; }
+.range-track { position: relative; height: 5px; border-radius: 3px; background: color-mix(in oklab, var(--foreground) 12%, transparent); }
+.range-fill { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: linear-gradient(90deg, var(--calm), var(--amber), var(--loud)); }
+.forecast-note { text-align: center; max-width: 640px; margin: 10px auto 0; }
+@media (max-width: 1100px) and (min-width: 761px) { .forecast-view { width: 58%; grid-template-columns: 1fr; grid-template-rows: auto minmax(0,1fr); } .forecast-list { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--border); } .forecast-card { flex: 0 0 220px; } }
+@media (max-width: 760px) { .forecast-view { position: static; order: 4; width: 100%; height: auto; display: flex; flex-direction: column; } .forecast-list { flex-direction: row; overflow-x: auto; border-right: 0; padding: 12px 25px; } .forecast-card { flex: 0 0 220px; } .forecast-main { overflow: visible; padding: 26px 18px; } .forecast-active .map-region { order: 5; } }
+@media (prefers-reduced-motion: reduce) { .forecast-waves span { animation: none; opacity: .3; } }

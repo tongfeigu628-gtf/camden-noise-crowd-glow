@@ -15,6 +15,8 @@ import ComfortControl from "@/components/comfort-control";
 import { useComfortLevel } from "@/hooks/use-comfort-level";
 import { calmPlaceCount, isCalmForYou } from "@/lib/comfort";
 import PlaceDetails from "@/components/place-details";
+import ForecastView from "@/components/forecast-view";
+import { CloudSun } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   loader: ({ context }) => context.queryClient.ensureQueryData(liveQuery),
@@ -34,6 +36,7 @@ function Index() {
   const [selected, setSelected] = useState("ballroom");
   const [flyTo, setFlyTo] = useState<string | null>(null);
   const [council, setCouncil] = useState(false);
+  const [forecast, setForecast] = useState(false);
   const [detailPlace, setDetailPlace] = useState<string | null>(null);
   const { data, status, pulse } = useLiveReports();
   const { threshold, setThreshold } = useComfortLevel();
@@ -46,7 +49,7 @@ function Index() {
     setDetailPlace(id);
     document.getElementById(`row-${id}`)?.scrollIntoView({ block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
   }
-  return <main className={`camden-app live-app${council ? " council-active" : ""}`}>
+  return <main className={`camden-app live-app${council ? " council-active" : ""}${forecast ? " forecast-active" : ""}`}>
     <aside className="sidebar" aria-label="Ranked Camden locations">
       <header className="sidebar-header">
         <div className="eyebrow"><span className="eyebrow-dot" />CAMDEN · {status.toUpperCase()}</div>
@@ -59,12 +62,13 @@ function Index() {
       <div className="live-counter" role="status">Live reports: <strong>{count}</strong> in the last 10 minutes</div>
       <div className="tabs-wrap">
         <div className="view-switch" role="group" aria-label="Map view">
-          <Button className="view-button" variant={!council && mode === "noise" ? "default" : "ghost"} aria-pressed={!council && mode === "noise"} onClick={() => { setCouncil(false); setMode("noise"); }}><AudioLines />Noise</Button>
-          <Button className="view-button" variant={!council && mode === "crowds" ? "default" : "ghost"} aria-pressed={!council && mode === "crowds"} onClick={() => { setCouncil(false); setMode("crowds"); }}><Users />Crowds</Button>
-          <Button className="view-button" variant={council ? "default" : "ghost"} aria-pressed={council} onClick={() => setCouncil(true)}>For the council</Button>
+          <Button className="view-button" variant={!council && !forecast && mode === "noise" ? "default" : "ghost"} aria-pressed={!council && !forecast && mode === "noise"} onClick={() => { setCouncil(false); setForecast(false); setMode("noise"); }}><AudioLines />Noise</Button>
+          <Button className="view-button" variant={!council && !forecast && mode === "crowds" ? "default" : "ghost"} aria-pressed={!council && !forecast && mode === "crowds"} onClick={() => { setCouncil(false); setForecast(false); setMode("crowds"); }}><Users />Crowds</Button>
+          <Button className="view-button" variant={council ? "default" : "ghost"} aria-pressed={council} onClick={() => { setForecast(false); setCouncil(true); }}>For the council</Button>
+          <Button className="view-button" variant={forecast ? "default" : "ghost"} aria-pressed={forecast} onClick={() => { setCouncil(false); setForecast(true); }}><CloudSun />Forecast</Button>
         </div>
       </div>
-      {!council && mode === "noise" && <ClientOnly fallback={<div className="noise-timeline timeline-pending" aria-busy="true" />}><NoiseTimeline key={selected} place={reportLocations.find(place => place.id === selected) ?? venue} reports={data.reports ?? []} fetchedAt={data.fetchedAt ?? 0} /></ClientOnly>}
+      {!council && !forecast && mode === "noise" && <ClientOnly fallback={<div className="noise-timeline timeline-pending" aria-busy="true" />}><NoiseTimeline key={selected} place={reportLocations.find(place => place.id === selected) ?? venue} reports={data.reports ?? []} fetchedAt={data.fetchedAt ?? 0} /></ClientOnly>}
       <div className="list-heading"><span>{mode === "noise" ? "LOUDEST LOCATIONS" : "BUSIEST LOCATIONS"}</span><span>{mode === "noise" ? "AVG. dB" : "BUSY %"}</span></div>
       <div className="ranked-list">
         {ranked.map((place, index) => <Button key={place.id} id={`row-${place.id}`} className="location-row" variant="ghost" data-selected={place.id === selected} data-comfort={isCalmForYou(place.noise, threshold) ? "calm" : "outside"} aria-pressed={place.id === selected} onClick={() => { setSelected(place.id); setFlyTo(place.id); setDetailPlace(place.id); }}>
@@ -77,6 +81,7 @@ function Index() {
     </aside>
     <CamdenMap mode={mode} selected={selected} onSelect={selectFromMap} flyTo={flyTo} locations={ranked} pulse={pulse} comfortThreshold={threshold} />
     {council && <CouncilView live={data.summary} />}
+    {forecast && <ClientOnly fallback={<section className="forecast-view" aria-busy="true" />}><ForecastView locations={livePlaces(data, "noise")} threshold={threshold} selected={selected} onSelect={setSelected} /></ClientOnly>}
     {detailPlace && <PlaceDetails key={detailPlace} place={reportLocations.find(place => place.id === detailPlace) ?? venue} threshold={threshold} onClose={() => setDetailPlace(null)} />}
   </main>;
 }

@@ -42,3 +42,4 @@ use the editor.
 - Presenter resets verify a server-only passcode before privileged writes and advance the archive cutoff atomically; never grant visitors update or delete privileges.
 - Keep microphone analysis entirely in browser memory, starting AudioContext on the tap and stopping tracks on close, backgrounding, or unmount; only numeric readings are submitted.
 - Live device location uses opt-in browser watchPosition with no persistence or upload; clear the watch on stop, backgrounding, and unmount, and display a separate Google marker and accuracy circle rather than changing the shared venue pin.
+- The Forecast tab derives simulated minute/hour/week forecasts from typical hourly profiles in a browser-safe module, anchored to the current reading, and renders client-only because it depends on the clock.
