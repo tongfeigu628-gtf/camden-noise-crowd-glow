@@ -4,8 +4,10 @@ import { comfortPresets, measuredComfortLimit, noiseComparison } from '@/lib/com
 describe('Comfort guidance rules', () => {
   it('uses the requested preset values', () => { expect(comfortPresets.map(item => item.db)).toEqual([55,65,75]); });
   it.each([40,50,60,70,75,80,85])('uses the comparison anchored at %i dB', db => { expect(noiseComparison(db).db).toBe(db); });
-  it('uses the lower comparison between anchors and caps the top comparison', () => {
-    expect(noiseComparison(65).db).toBe(60);
+  it('uses the nearest comparison between anchors and caps the top comparison', () => {
+    expect(noiseComparison(69).db).toBe(70);
+    expect(noiseComparison(63).db).toBe(60);
+    expect(noiseComparison(30).db).toBe(40);
     expect(noiseComparison(90).db).toBe(85);
   });
   it('sets a comfortable reading as the limit', () => { expect(measuredComfortLimit(70,true)).toBe(70); });

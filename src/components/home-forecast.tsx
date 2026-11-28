@@ -5,7 +5,8 @@ import { Link } from '@tanstack/react-router';
 import type { Place } from '@/lib/camden-data';
 import { isCalmForYou } from '@/lib/comfort';
 import { noiseComparison } from '@/lib/comfort-guidance';
-import { dayRange, dayTypeFor, hourlyForecast, loudness, nextHour, nextHourSentence, type Loudness } from '@/lib/noise-forecast';
+import { noiseTone } from '@/lib/noise-scale';
+import { dayRange, dayTypeFor, hourlyForecast, nextHour, nextHourSentence, type Loudness } from '@/lib/noise-forecast';
 import { hourLabel, typicalNoiseByHour, visitingTimes } from '@/lib/place-history';
 import { CAMDEN_TOWN, calmerNearby, nearestPlace, type LatLng } from '@/lib/nearby';
 import { useLiveLocation } from '@/hooks/use-live-location';
@@ -15,7 +16,6 @@ import HowWeJudge from '@/components/how-we-judge';
 
 const icons: Record<Loudness, typeof Leaf> = { calm: Leaf, moderate: Volume1, loud: Volume2, 'very-loud': VolumeX };
 const levelName: Record<Loudness, string> = { calm: 'Calm', moderate: 'Moderate', loud: 'Loud', 'very-loud': 'Very loud' };
-const card = (db: number) => loudness(db) === 'calm' ? 'calm' : loudness(db) === 'moderate' ? 'moderate' : 'loud';
 
 type Props = { locations: Place[]; threshold: number; onEvidence: (id: string) => void; onOpenPlace: (id: string) => void };
 export default function HomeForecast({ locations, threshold, onEvidence, onOpenPlace }: Props) {
@@ -36,9 +36,8 @@ export default function HomeForecast({ locations, threshold, onEvidence, onOpenP
   const calmer = calmerNearby(locations, origin, threshold, place.id);
   const visit = visitingTimes(typicalNoiseByHour(place, dayTypeFor(now)));
   const maxMin = Math.max(...minutes.map(m => m.db), threshold) + 2;
-  const locationNote = location.tracking && !location.position ? 'Finding your location…' : usingFallback ? (position ? 'You seem to be outside Camden, so we are showing Camden Town.' : location.message && location.message !== 'Finding your location…' ? `${location.message} Showing Camden Town.` : 'Showing Camden Town.') : 'Nearest place to you. Your location stays on this device.';
-  return <section className="home-forecast" data-tone={card(current)} aria-label="Noise near you">
-    <div className="forecast-waves" aria-hidden="true"><span /><span /><span /></div>
+  const locationNote = location.tracking && !location.position ? 'Finding your location…' : usingFallback ? (position ? "You're outside Camden. Showing Camden Town." : location.message && location.message !== 'Finding your location…' ? `${location.message} Showing Camden Town.` : 'Showing Camden Town.') : 'Nearest place to you. Your location stays on this device.';
+  return <section className="home-forecast" data-tone={noiseTone(current, threshold)} aria-label="Noise near you">
     <div className="forecast-now">
       <div className="forecast-eyebrow"><Navigation size={11} />My location</div>
       <h2>{place.name}</h2>
@@ -49,8 +48,9 @@ export default function HomeForecast({ locations, threshold, onEvidence, onOpenP
     </div>
     <article className="forecast-panel">
       <h3><Navigation size={13} />Noise map</h3>
-      <NearbyNoiseMap key={theme} places={locations} center={origin} showUser={!usingFallback} />
-      <p className="privacy-note">Glows show approximate loudness: teal calm, amber moderate, orange and red loud.</p>
+      <NearbyNoiseMap key={theme} places={locations} center={origin} showUser={!!position} user={position} threshold={threshold} />
+      {usingFallback && position && <p className="map-outside-note" role="status">You're outside Camden. Showing Camden Town.</p>}
+      <p className="privacy-note">Teal: under your comfort level · amber 60–70 dB · orange 70–80 dB · red 80+ dB.</p>
     </article>
     <article className="forecast-panel">
       <h3><Timer size={13} />Next hour</h3>

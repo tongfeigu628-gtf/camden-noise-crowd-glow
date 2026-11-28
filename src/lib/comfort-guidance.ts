@@ -17,7 +17,10 @@ const comparisons = [
 ] as const;
 
 export function noiseComparison(db: number) {
-  return [...comparisons].reverse().find(item => db >= item.db) ?? comparisons[0];
+  // Nearest point on the scale (ties go to the louder one); 85+ is always a loud bar.
+  let best: (typeof comparisons)[number] = comparisons[0];
+  for (const item of comparisons) if (Math.abs(db - item.db) <= Math.abs(db - best.db)) best = item;
+  return best;
 }
 
 export function measuredComfortLimit(db: number, comfortable: boolean) {

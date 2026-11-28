@@ -11,6 +11,10 @@ describe('Home: nearest place and calmer alternatives', () => {
     expect(nearestPlace(places, null)).toMatchObject({ usingFallback: true, place: { id: 'high-street' } });
     expect(nearestPlace(places, { latitude: 48.85, longitude: 2.35 }).usingFallback).toBe(true);
   });
+  it('treats more than 500 m from the nearest place as outside Camden', () => {
+    // ~1 km north of Kentish Town Road, well clear of every sample place.
+    expect(nearestPlace(places, { latitude: 51.5600, longitude: -0.1400 }).usingFallback).toBe(true);
+  });
   it('lists at most 3 places strictly under the comfort level, closest first', () => {
     const list = calmerNearby(places, CAMDEN_TOWN, 55, 'high-street');
     expect(list).toHaveLength(3);

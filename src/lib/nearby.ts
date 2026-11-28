@@ -5,7 +5,7 @@ export type LatLng = { latitude: number; longitude: number };
 /** Used when location is unavailable or the visitor is outside Camden. */
 export const CAMDEN_TOWN: LatLng = { latitude: 51.5390, longitude: -0.1426 };
 export const FALLBACK_PLACE_ID = 'high-street';
-const MAX_NEARBY_METRES = 3000;
+export const MAX_NEARBY_METRES = 500;
 const WALK_METRES_PER_MINUTE = 80;
 
 export function distanceMetres(a: LatLng, b: LatLng): number {

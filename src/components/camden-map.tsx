@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import { LocateFixed, MapPin, Minus, Plus, Navigation, Square } from 'lucide-react';
+import { ChevronDown, LocateFixed, MapPin, Minus, Plus, Navigation, Square } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { intensity, type Place, type ViewMode } from '@/lib/camden-data';
 import { loadGoogleMaps, googleTokenColor } from '@/lib/google-map-loader';
 import { useLiveLocation } from '@/hooks/use-live-location';
 import { isCalmForYou } from '@/lib/comfort';
+import { legendItems, markerSize, noiseTone } from '@/lib/noise-scale';
 
 type Props={mode:ViewMode;selected:string;onSelect:(id:string)=>void;flyTo:string|null;locations:Place[];pulse:{location:string;token:number}|null;comfortThreshold:number;hidden?:string[]};
 type Glow={place:Place;element:HTMLButtonElement;overlay:google.maps.OverlayView};
 export default function CamdenMap({mode,selected,onSelect,flyTo,locations,pulse,comfortThreshold,hidden=[]}:Props) {
  const hiddenKey=hidden.join(',');
  const container=useRef<HTMLDivElement>(null);const map=useRef<google.maps.Map|null>(null);const sdk=useRef<typeof google.maps|null>(null);const glows=useRef<Glow[]>([]);const select=useRef(onSelect);select.current=onSelect;
- const [ready,setReady]=useState(false);const [failed,setFailed]=useState(false);
+ const [ready,setReady]=useState(false);const [legendOpen,setLegendOpen]=useState(true);const [tipOpen,setTipOpen]=useState(false);const [failed,setFailed]=useState(false);
  const location=useLiveLocation();
  const userMarker=useRef<google.maps.Marker|null>(null);
  const accuracyCircle=useRef<google.maps.Circle|null>(null);
@@ -47,16 +48,22 @@ export default function CamdenMap({mode,selected,onSelect,flyTo,locations,pulse,
    place:Place;element:HTMLButtonElement;label:HTMLDivElement|null;
    constructor(place:Place,element:HTMLButtonElement,label:HTMLDivElement|null){super();this.place=place;this.element=element;this.label=label;}
    override onAdd(){this.getPanes()?.overlayMouseTarget.append(this.element);if(this.label)this.getPanes()?.floatPane.append(this.label);}
-   override draw(){const point=this.getProjection()?.fromLatLngToDivPixel(new maps.LatLng(this.place.coordinates[1],this.place.coordinates[0]));if(!point)return;this.element.style.left=`${point.x}px`;this.element.style.top=`${point.y}px`;if(this.label){const width=this.label.offsetWidth;const viewport=this.getProjection()?.fromLatLngToContainerPixel(new maps.LatLng(this.place.coordinates[1],this.place.coordinates[0]));const x=viewport?.x ?? 0;const clamped=Math.max(width/2+12,Math.min(instance.getDiv().clientWidth-width/2-12,x));this.label.style.left=`${point.x+clamped-x}px`;this.label.style.top=`${point.y-23}px`;}}
+   override draw(){const ll=new maps.LatLng(this.place.coordinates[1],this.place.coordinates[0]);const point=this.getProjection()?.fromLatLngToDivPixel(ll);if(!point)return;this.element.style.left=`${point.x}px`;this.element.style.top=`${point.y}px`;if(this.label){
+    // Keep the tooltip fully inside the map and clear of the corner cards.
+    const div=instance.getDiv();const w=this.label.offsetWidth;const h=this.label.offsetHeight;const viewport=this.getProjection()?.fromLatLngToContainerPixel(ll);const x=viewport?.x ?? 0;const y=viewport?.y ?? 0;
+    const minX=w/2+12;const maxX=div.clientWidth-w/2-76;const cx=Math.max(minX,Math.min(Math.max(minX,maxX),x));
+    const below=y-h-18<84;this.label.dataset['side']=below?'below':'above';
+    this.label.style.left=`${point.x+cx-x}px`;this.label.style.top=below?`${point.y+16}px`:`${point.y-16}px`;}}
    override onRemove(){this.element.remove();this.label?.remove();}
   }
   glows.current=locations.map(place=>{
-   const element=document.createElement('button');element.className='heat-marker google-glow';element.setAttribute('aria-label',`Select ${place.name}`);element.setAttribute('aria-pressed',String(place.id===selected));element.dataset['place']=place.id;element.dataset['intensity']=intensity(place,mode);element.dataset['selected']=String(place.id===selected);element.addEventListener('click',()=>select.current(place.id));maps.OverlayView.preventMapHitsAndGesturesFrom(element);
+   const isHidden=mode==='noise'&&hiddenKey.split(',').includes(place.id);const tone=noiseTone(place.noise,comfortThreshold,isHidden);
+   const element=document.createElement('button');element.className='noise-marker google-glow';element.setAttribute('aria-label',`Select ${place.name}${isHidden?' (hidden noise)':''}`);element.setAttribute('aria-pressed',String(place.id===selected));element.dataset['place']=place.id;element.dataset['intensity']=intensity(place,mode);element.dataset['selected']=String(place.id===selected);element.dataset['tone']=tone;element.addEventListener('click',()=>select.current(place.id));maps.OverlayView.preventMapHitsAndGesturesFrom(element);
    element.dataset['comfort']=isCalmForYou(place.noise,comfortThreshold)?'calm':'outside';
-   if(mode==='noise'&&hiddenKey.split(',').includes(place.id)){element.dataset['hidden']='true';element.setAttribute('aria-label',`Select ${place.name} (hidden noise)`);}
-   const dot=document.createElement('span');dot.className='heat-dot';element.append(dot);
+   if(isHidden)element.dataset['hidden']='true';
+   element.style.setProperty('--size',`${markerSize(mode==='noise'?place.noise:45+place.crowds*0.4)}px`);
    let label:HTMLDivElement|null=null;
-   if(place.id===selected){label=document.createElement('div');label.className='place-label google-place-label';label.dataset['comfort']=element.dataset['comfort'];const name=document.createElement('strong');name.textContent=place.name;const value=document.createElement('span');value.textContent=mode==='noise'?`${place.noise} dB`:`${place.crowds}% busy`;label.append(name,value);if(isCalmForYou(place.noise,comfortThreshold)){const tag=document.createElement('span');tag.className='calm-tag';tag.textContent='Calm for you';label.append(tag);}}
+   if(place.id===selected){label=document.createElement('div');label.className='place-label google-place-label';label.setAttribute('role','tooltip');label.dataset['comfort']=element.dataset['comfort'];const name=document.createElement('strong');name.textContent=place.name;const value=document.createElement('span');value.textContent=mode==='noise'?`${place.noise} dB`:`${place.crowds}% busy`;label.append(name,value);if(isCalmForYou(place.noise,comfortThreshold)){const tag=document.createElement('span');tag.className='calm-tag';tag.textContent='Calm for you';label.append(tag);}}
    const overlay=new PlaceGlow(place,element,label);overlay.setMap(instance);return {place,element,overlay};
   });
   return()=>{glows.current.forEach(glow=>glow.overlay.setMap(null));glows.current=[];};
@@ -65,11 +72,15 @@ export default function CamdenMap({mode,selected,onSelect,flyTo,locations,pulse,
  useEffect(()=>{if(!pulse)return;const glow=glows.current.find(item=>item.place.id===pulse.location);if(!glow)return;glow.element.classList.remove('report-pulse');void glow.element.offsetWidth;glow.element.classList.add('report-pulse');const timer=setTimeout(()=>glow.element.classList.remove('report-pulse'),2400);return()=>clearTimeout(timer);},[pulse,locations]);
  return <section className="map-region" aria-label="Camden noise and crowding map"><div ref={container} className="map-canvas" />
   <div className="map-heading"><MapPin size={17}/><div><strong>CAMDEN TOWN</strong><span>LONDON · NW1</span></div></div>
-  <div className="map-tools"><Button variant="ghost" size="icon" aria-label="Zoom in" title="Zoom in" onClick={()=>map.current?.setZoom((map.current.getZoom()??15)+1)}><Plus/></Button><Button variant="ghost" size="icon" aria-label="Zoom out" title="Zoom out" onClick={()=>map.current?.setZoom((map.current.getZoom()??15)-1)}><Minus/></Button><div className="tool-divider"/><Button variant="ghost" size="icon" aria-label="Reset map to Camden" title="Reset map to Camden" onClick={()=>{map.current?.panTo({lat:51.5395,lng:-0.1440});map.current?.setZoom(15);}}><LocateFixed/></Button></div>
-  <div className="map-legend"><div className="legend-title">{mode==='noise'?'Noise level':'Crowding'}<span>{mode==='noise'?'DECIBELS':'BUSY %'}</span></div><div className="legend-scale"/><div className="legend-labels"><span>{mode==='noise'?'60 dB':'25%'}</span><span>{mode==='noise'?'70 dB':'60%'}</span><span>{mode==='noise'?'80+ dB':'95%'}</span></div>{mode==='noise'&&<div className="legend-hidden"><i/><span>Hidden noise: not loud on the meter, but residents are suffering</span></div>}</div>
-  <div className="live-location-control">
-   <Button variant={location.tracking?'default':'ghost'} aria-pressed={location.tracking} onClick={location.tracking?location.stop:location.start}>{location.tracking?<Square/>:<Navigation/>}{location.tracking?'Stop location':'Live location'}</Button>
-   <div className="location-feedback" role="status">{location.position?<><strong>Your location · ±{Math.round(location.position.accuracy)} m</strong><span className="font-mono">{location.position.latitude.toFixed(5)}, {location.position.longitude.toFixed(5)}</span></>:location.message||'Private to this device. Not uploaded.'}</div>
+  <div className="map-tools"><Button variant="ghost" size="icon" aria-label="Zoom in" title="Zoom in" onClick={()=>map.current?.setZoom((map.current.getZoom()??15)+1)}><Plus/></Button><Button variant="ghost" size="icon" aria-label="Zoom out" title="Zoom out" onClick={()=>map.current?.setZoom((map.current.getZoom()??15)-1)}><Minus/></Button><div className="tool-divider"/><Button variant="ghost" size="icon" aria-label="Reset map to Camden" title="Reset map to Camden" onClick={()=>{map.current?.panTo({lat:51.5395,lng:-0.1440});map.current?.setZoom(15);}}><LocateFixed/></Button>
+   <div className="tool-tip-wrap" data-open={tipOpen} onMouseEnter={()=>setTipOpen(true)} onMouseLeave={()=>setTipOpen(false)}>
+    <Button variant={location.tracking?'default':'ghost'} size="icon" className="location-tool" aria-label={location.tracking?'Stop live location':'Show my live location'} aria-pressed={location.tracking} aria-describedby="live-location-tip" onFocus={()=>setTipOpen(true)} onBlur={()=>setTipOpen(false)} onClick={()=>{setTipOpen(true);if(location.tracking)location.stop();else location.start();}}>{location.tracking?<Square/>:<Navigation/>}</Button>
+    <div id="live-location-tip" role="tooltip" className="tool-tip">{location.position?<><strong>Your location · ±{Math.round(location.position.accuracy)} m</strong><span>Private to this device. Not uploaded.</span></>:<><strong>{location.tracking?'Finding your location…':'Live location'}</strong><span>{location.message||'Private to this device. Not uploaded.'}</span></>}</div>
+   </div>
+  </div>
+  <div className="map-legend" data-open={legendOpen}>
+   <button type="button" className="legend-toggle" aria-expanded={legendOpen} aria-controls="map-legend-items" onClick={()=>setLegendOpen(v=>!v)}><span>Legend</span><ChevronDown size={12}/></button>
+   {legendOpen&&<ul id="map-legend-items" aria-label="Noise colours (dB)">{legendItems(comfortThreshold).filter(i=>mode==='noise'||i.tone!=='hidden').map(i=><li key={i.tone} title={i.tone==='hidden'?'Hidden noise: not loud on the meter, but residents are suffering':i.tone==='calm'?'Under your comfort level':undefined}><i data-tone={i.tone}/>{i.label}</li>)}</ul>}
   </div>
   <div className="map-status" role="status">{failed?'Google Maps unavailable. Check your connection.':!ready?'Loading Google Maps…':`${locations.length} LOCATIONS · LIVE + SAMPLE DATA`}</div>
  </section>;
