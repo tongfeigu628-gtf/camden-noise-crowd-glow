@@ -69,3 +69,17 @@ export function councilSummary(history: HistoryReading[]) {
   return { place, loudNights, peakHour: hours[0]?.hour ?? 23, source, action: councilAction(loudNights, source) };
  }).sort((a,b) => b.loudNights - a.loudNights);
 }
+
+/** Fixed recording length for one measurement. */
+export const MEASURE_MS = 3000;
+/** Energy (power) average of dB samples: dB → power, mean, back to dB. Not a plain mean of dB values. */
+export function energyAverageDb(samples: number[]): number {
+ if (!samples.length) return 0;
+ const power = samples.reduce((sum, db) => sum + 10 ** (db / 10), 0) / samples.length;
+ return Math.round(10 * Math.log10(power) * 10) / 10;
+}
+export function peakDb(samples: number[]): number { return samples.length ? Math.round(Math.max(...samples) * 10) / 10 : 0; }
+/** Instantaneous (unsmoothed) dB for one analyser frame. */
+export function frameDb(samples: Float32Array): number { return approximateDb(samples, null); }
+export const listeningOptions = ['Outside on the street', 'Indoors, window open', 'Indoors, window closed'] as const;
+export type ListeningFrom = typeof listeningOptions[number];

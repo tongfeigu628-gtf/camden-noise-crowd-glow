@@ -1,0 +1,1 @@
+ALTER TABLE public.resident_feedback ADD COLUMN IF NOT EXISTS listening_from text CHECK (listening_from IS NULL OR listening_from IN ('Outside on the street','Indoors, window open','Indoors, window closed'));

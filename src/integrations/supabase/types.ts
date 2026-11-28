@@ -81,6 +81,7 @@ export type Database = {
           created_at: string
           device_id: string
           id: string
+          listening_from: string | null
           location: string
           night_key: string
           report_id: string | null
@@ -92,6 +93,7 @@ export type Database = {
           created_at?: string
           device_id: string
           id?: string
+          listening_from?: string | null
           location: string
           night_key?: string
           report_id?: string | null
@@ -103,6 +105,7 @@ export type Database = {
           created_at?: string
           device_id?: string
           id?: string
+          listening_from?: string | null
           location?: string
           night_key?: string
           report_id?: string | null

@@ -12,3 +12,11 @@ describe('Hackathon demo rules', () => {
  it('maps crowds to staggered closing times', () => {expect(actions.crowds).toBe('Stagger closing times');});
  it('maps traffic to TfL', () => {expect(actions.traffic).toBe('Raise with TfL');});
 });
+import { energyAverageDb, peakDb } from '@/lib/live-data';
+describe('3-second measurement summary', () => {
+ it('energy-averages dB rather than taking a plain mean', () => {
+  expect(energyAverageDb([60, 60, 60])).toBe(60);
+  expect(energyAverageDb([60, 80])).toBe(77); // plain mean would be 70
+ });
+ it('reports the peak level', () => { expect(peakDb([55.2, 71.46, 63])).toBe(71.5); });
+});

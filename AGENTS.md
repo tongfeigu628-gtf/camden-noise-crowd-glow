@@ -54,3 +54,4 @@ use the editor.
 - Areas (`src/lib/areas.ts`) live in the `?area=` search param (absent = Camden Town); non-Camden areas are sample places with an explicit `profile`, and resident signals/Hidden noise apply only to Camden.
 - Today/Outlook insights (sleep index, calm hours, source mix, 7-day and yearly outlook, advice) come from the browser-safe `src/lib/noise-insights.ts` and are always labelled sample data.
 - Top nav is Today (home) · Outlook (`view=outlook`) · Map (`view=noise`, with an in-view Noise/Crowds/All places switch) · Council · Measure, keeping old views reachable without extra nav items.
+- Reports come from a fixed 3-second recording (`MEASURE_MS`): energy-average and peak via `energyAverageDb`/`peakDb` in `src/lib/live-data.ts`; location is pre-filled from one-off geolocation (venue beyond 500 m/unavailable) and never uploaded; comments are sent only with the sharing tick.
