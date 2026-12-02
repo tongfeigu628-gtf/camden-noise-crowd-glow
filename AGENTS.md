@@ -39,7 +39,7 @@ use the editor.
 - Keep sample locations and ranking/label rules in a browser-safe data module so the list, map, and tests share one source of truth.
 - Load Google Maps JavaScript via an effect-owned asynchronous callback loader; use the same raster renderer and semantic-token JSON dark styles on every device to avoid renderer-dependent styling, app-owned OverlayView glows, and preserve Google attribution without browser Places calls.
 - Read public live aggregates through a server function and a shared Query key; anonymous validated reports use RLS, while effect-owned realtime subscriptions invalidate that key on inserts and reset signals.
-- Presenter resets verify a server-only passcode before privileged writes and advance the archive cutoff atomically; never grant visitors update or delete privileges.
+- No report deletion or reset exists in the public app; visitors only insert, and RLS grants no update or delete.
 - Keep microphone analysis entirely in browser memory, starting AudioContext on the tap and stopping tracks on close, backgrounding, or unmount; only numeric readings are submitted.
 - Live device location uses opt-in browser watchPosition with no persistence or upload; clear the watch on stop, backgrounding, and unmount, and display a separate Google marker and accuracy circle rather than changing the shared venue pin.
 - The Forecast tab derives simulated minute/hour/week forecasts from typical hourly profiles in a browser-safe module, anchored to the current reading, and renders client-only because it depends on the clock.
