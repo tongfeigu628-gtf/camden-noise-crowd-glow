@@ -1,26 +1,45 @@
-# Camden Noise Crowd Glow
+# QuietCast: the noise forecast for Camden
 
-Implement exactly the screenshot and nothing else
+**Live app:** https://camden-noise-crowd-glow.lovable.app
 
-This project was built with [Lovable](https://lovable.dev).
+Noise-sensitive people can't know in advance where and when it will be loud, so many stop going out. QuietCast is a weather forecast for noise. Phones become noise sensors: residents measure and report noise, everyone can see where and when it's calm, and over time the reports build evidence of streets that are too loud night after night, so the council can act on opening hours, licensing and busking rules.
 
-**Live app**: https://camden-noise-crowd-glow.lovable.app
+Built at the **RISE Challenge hackathon, Camden, November 2026**.
 
-## Build with Lovable
+## Features
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/adc67a7b-623b-46d3-a7c2-cef70d5c0289).
+### For you
+- **Today**: current noise for your area, "feels like" comparisons and a 24-hour colour forecast
+- **My comfort level**: pick how sensitive you are and see places that are calm for you right now, with walking directions
+- **Outlook**: 7-day and seasonal noise forecast
+- **Map**: noise glows across Camden, with a "Play the day" timelapse
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+### For everyone
+- **Measure**: a 3-second phone measurement. An on-device AI sound model (YAMNet via MediaPipe) recognises the type of noise. Audio is never recorded or uploaded.
+- **Resident feedback**: how much the noise bothers you, shown next to the measured level, never merged into one score
+- **Hidden noise**: places that are quiet on the meter but rated 8/10 or more by at least 3 residents, often low-frequency hum or bass
+- **Council view**: loud nights per street, main sources, suggested actions and evidence reports
 
-## Development
+## Data and limitations
+- Forecasts, history and most place data are **simulated sample data** for the demo.
+- Phone readings are approximate and uncalibrated, and miss most low-frequency sound.
+- The 70 dB line is a community reference, not a legal limit. UK councils judge noise nuisance by volume, duration, frequency, time and setting, not decibels alone.
+- Participants are self-selected and do not represent all residents.
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+## Tech
+Built with [Lovable](https://lovable.dev): React and TypeScript (TanStack Start), Lovable Cloud (Supabase) for live reports, Google Maps, and MediaPipe Audio (YAMNet) for on-device sound recognition.
 
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
+## Run locally
+```bash
+npm install
 npm run dev
 ```
+
+## Team
+- Name 1
+- Name 2
+- Name 3
+- Name 4
+
+## License
+MIT
